@@ -177,20 +177,8 @@
 (function(){
   /* ================= ТЕЛЕВИЗОР ================= */
   var CHANNELS = [
-    { n:'📺 Квартал ТВ', u:'https://dash2.antik.sk/live/kvartal_tv/playlist.m3u8' },
-    { n:'📺 Super+', u:'https://rr2.tvdosug.net/~201af66d572197816b137775813348e2276/73615/hlsx/pl.m3u8' },
-    { n:'📺 СТБ', u:'https://live.uspeh.my/8090/video.m3u8?token=B4N8unVvzL6JRCuk' },
-    { n:'📺 ТЕТ', u:'https://live.uspeh.my/8138/video.m3u8?token=B4N8unVvzL6JRCuk' },
-    { n:'📺 Новий канал', u:'https://live.uspeh.my/8130/video.m3u8?token=B4N8unVvzL6JRCuk' },
-    { n:'🎬 Фантастика: кино', u:'https://cityeden.catcast.tv/content/45268/index.m3u8' },
-    { n:'🇺🇦 FilmUA Live: фильмы и сериалы', u:'https://dash2.antik.sk/live/test_film_life_atktv/playlist.m3u8' },
-    { n:'🎬 Star Cinema', u:'https://dash2.antik.sk/live/test_star_cinema_atktv/playlist.m3u8' },
-    { n:'🎬 Star Family: семейное кино', u:'https://dash2.antik.sk/live/test_star_family_atktv/playlist.m3u8' },
-    { n:'🎬 Кинотеатр', u:'https://stream8.cinerama.uz/1009/playlist.m3u8' },
-    { n:'🎬 Наше новое кино', u:'https://stream8.cinerama.uz/1051/tracks-v1a1/playlist.m3u8' },
-    { n:'🎬 Приключения', u:'https://stream8.cinerama.uz/1420/tracks-v1a1/mono.m3u8' },
-    { n:'🎬 Болливуд: индийское кино', u:'https://xykt-fix.github.io/cinerama_edge01/hls/BOLLYWOOD_RU/Movie009.m3u8' },
-    { n:'🎬 КиноАзия', u:'https://cityeden.catcast.tv/content/34393/index.m3u8' },
+    { n:'📺 Квартал ТВ', u:'https://dash2.antik.sk/live/kvartal_tv/playlist.m3u8' },    { n:'🎬 Фантастика: кино', u:'https://cityeden.catcast.tv/content/45268/index.m3u8' },    { n:'🎬 Star Cinema', u:'https://dash2.antik.sk/live/test_star_cinema_atktv/playlist.m3u8' },
+    { n:'🎬 Star Family: семейное кино', u:'https://dash2.antik.sk/live/test_star_family_atktv/playlist.m3u8' },    { n:'🎬 КиноАзия', u:'https://cityeden.catcast.tv/content/34393/index.m3u8' },
     { n:'🎬 КиноАрт', u:'https://cityeden.catcast.tv/content/38398/index.m3u8' },
     { n:'🎬 КиноДетектив', u:'https://cityeden.catcast.tv/content/41327/index.m3u8' },
     { n:'🎬 КиноКлассика', u:'https://cityeden.catcast.tv/content/34185/index.m3u8' },
@@ -198,31 +186,13 @@
     { n:'🎬 КиноМистика', u:'https://cityeden.catcast.tv/content/40783/index.m3u8' },
     { n:'🎬 КиноФантастика', u:'https://cityeden.catcast.tv/content/45268/index.m3u8' },
     { n:'🎬 Смотрим Классика', u:'https://stream.smotrim.ru/hls/fasttv03/playlist_3.m3u8' },
-    { n:'🎬 Кино 1', u:'https://kino-1.catcast.tv/content/38617/index.m3u8' },
-    { n:'🎬 Дом кино', u:'https://stream8.cinerama.uz/1054/tracks-v1a1/mono.m3u8' },
-    { n:'🎬 КиноХит', u:'https://stream8.cinerama.uz/1055/tracks-v1a1/mono.m3u8' },
-    { n:'🎬 Кинопоказ', u:'https://stream8.cinerama.uz/1057/tracks-v1a1/mono.m3u8' },
-    { n:'🎬 Кинопремьера', u:'https://stream8.cinerama.uz/1207/tracks-v1a1/mono.m3u8' },
-    { n:'🎬 КиноДрама', u:'https://cityeden.catcast.tv/content/45269/index.m3u8' },
-    { n:'🧸 Піксель TV', u:'https://cdn15.live-tv.cloud/ua_infinitas_tv/pixel-abr/playlist.m3u8' },
-    { n:'🧸 Детский', u:'https://stream8.cinerama.uz/1033/playlist.m3u8' },
-    { n:'🧸 Nickelodeon', u:'https://ma.anixa.tv/clips/stream/nickelodeon/playlist.php' },
-    { n:'🧸 Nicktoons', u:'https://stream8.cinerama.uz/1502/playlist.m3u8' },
-    { n:'🧸 Рыжий', u:'https://stream8.cinerama.uz/1407/tracks-v1a1/mono.m3u8' },
-    { n:'🧸 Gulli Girl', u:'https://stream8.cinerama.uz/1445/tracks-v1a1/mono.m3u8' },
-    { n:'🏰 В гостях у сказки', u:'https://stream8.cinerama.uz/1270/playlist.m3u8' },
-    { n:'🧸 Aqlvoy: мультики', u:'https://stream8.cinerama.uz/1205/tracks-v1a1/mono.m3u8' },
-    { n:'🧸 BabyFirst: малышам', u:'https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8' },
+    { n:'🎬 Кино 1', u:'https://kino-1.catcast.tv/content/38617/index.m3u8' },    { n:'🎬 КиноДрама', u:'https://cityeden.catcast.tv/content/45269/index.m3u8' },
+    { n:'🧸 Піксель TV', u:'https://cdn15.live-tv.cloud/ua_infinitas_tv/pixel-abr/playlist.m3u8' },    { n:'🧸 Nickelodeon', u:'https://ma.anixa.tv/clips/stream/nickelodeon/playlist.php' },    { n:'🧸 BabyFirst: малышам', u:'https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8' },
     { n:'🧸 Смотрим Детское', u:'https://stream.smotrim.ru/hls/fasttv05/playlist_3.m3u8' },
+    { n:'🧸 Film TV Kids', u:'https://ottiptvfilmtvgroup.zapto.org:8080/FilmTVKids/index.m3u8?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3ODg2ODMzNjIsImV4cCI6MTc4ODc2OTc2Miwic3ViIjoiQWRtaW4ifQ.elQlt9rDrYlfbg85aZPXxIarprRqhdf58qFUNs3wQqs' },
     { n:'🧸 Тооку: мультики', u:'https://live-saha.cdnvideo.ru/saha/tooky/playlist.m3u8' },
     { n:'🧸 Smile TV', u:'https://5d23269b3ec0c.streamlock.net/WEB_Smilik/ngrp:Smilik.stream-adaptive/playlist.m3u8' },
-    { n:'🧸 Тамыр: детям', u:'https://bsttv.bonus-tv.ru/cdn/tamyr/playlist.m3u8' },
-    { n:'🧸 Капитан Фантастика', u:'https://stream8.cinerama.uz/1406/tracks-v1a1/mono.m3u8' },
-    { n:'🧸 Карусель', u:'https://stream.smotrim.ru/hls2/karusel/playlist_3.m3u8' },
-    { n:'🧸 Nick Jr.', u:'https://stream8.cinerama.uz/1501/playlist.m3u8' },
-    { n:'🧸 Nickelodeon CIS', u:'https://stream8.cinerama.uz/1500/playlist.m3u8' },
-    { n:'🧸 Film TV Kids', u:'https://ottiptvfilmtvgroup.zapto.org:8080/FilmTVKids/index.m3u8?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3ODg2ODMzNjIsImV4cCI6MTc4ODc2OTc2Miwic3ViIjoiQWRtaW4ifQ.elQlt9rDrYlfbg85aZPXxIarprRqhdf58qFUNs3wQqs', slow:1 },
-    { n:'🧸 Da Vinci', u:'https://stitch-ua4.fastad.pro/stream.m3u8?c=2097&dt=2&is_kids=false&o=aHR0cHM6Ly9obHMxNy5zd2VldC50di9zdHJlYW0veGoyNmEzbnoyaWhxdnM2Nmtzc3hyaTdieG5oaGVpejNpd3hocGRpcGY3d253dXhkMng4Y3ZqN3p6eGJnYnB2bTlpY2E5dnF1dmFzNzd3cDQ5ZmV2MmprZmloamJzczhrbW5uOWVnOGJ4ZHRqNjR2ajVpdXF6eXk3YXg0Y3MzanVlZXZqZ2lzdnB6aHZ2M2F4cXJydjJ5MmgzeHdrbWhwYmN4ZjV0ODlpNW16dGl0Nml0cmFhaXVlZW03NzRqOXpreXljMnpnZnVmZT09PT09PQ%3D%3D&p=1&session=3593014673826237905&u=4658946636260375128&variant=2', slow:1 },
+    { n:'🧸 Тамыр: детям', u:'https://bsttv.bonus-tv.ru/cdn/tamyr/playlist.m3u8' },    { n:'🧸 Карусель', u:'https://stream.smotrim.ru/hls2/karusel/playlist_3.m3u8' },    { n:'🧸 Da Vinci', u:'https://stitch-ua4.fastad.pro/stream.m3u8?c=2097&dt=2&is_kids=false&o=aHR0cHM6Ly9obHMxNy5zd2VldC50di9zdHJlYW0veGoyNmEzbnoyaWhxdnM2Nmtzc3hyaTdieG5oaGVpejNpd3hocGRpcGY3d253dXhkMng4Y3ZqN3p6eGJnYnB2bTlpY2E5dnF1dmFzNzd3cDQ5ZmV2MmprZmloamJzczhrbW5uOWVnOGJ4ZHRqNjR2ajVpdXF6eXk3YXg0Y3MzanVlZXZqZ2lzdnB6aHZ2M2F4cXJydjJ5MmgzeHdrbWhwYmN4ZjV0ODlpNW16dGl0Nml0cmFhaXVlZW03NzRqOXpreXljMnpnZnVmZT09PT09PQ%3D%3D&p=1&session=3593014673826237905&u=4658946636260375128&variant=2', slow:1 },
     { n:'🧸 Da Vinci Explore the World HD', u:'https://stitch-ua6.fastad.pro/stream.m3u8?c=2086&dt=2&is_kids=false&o=aHR0cHM6Ly9obHM0Ni5zd2VldC50di9zdHJlYW0vbWt1ZzJzc3Q3M2R4NWUydnp4OHh1NHltYTJ0ZWl6Ynp4Znl4cDM5a3BwZGV6bXlrMzdpeWtmdnA5bTNxcjc2aGk3eHRlNmlmOXN2N3p2amJ5Y3dtNmN6aTl2ODhzbnA2bWI1eWhydGN1YTY4M2Y5YmNlMno2aHdoYXNlc3RiaXpwYWdmN3Nocm5iZ2ZmOWloOXU3aDJ6YmZ0eXJrYXVlcWEyZGtzajJyNWp1d2Myazc3dXd0c3doejQ3bWgyOHplaTNqcHY0cz0%3D&p=1&session=12876683556880706132&u=4658946636260375128&variant=2', slow:1 },
     { n:'🧸 Щенячий патруль', u:'https://stitch-ua6.fastad.pro/stream.m3u8?c=1777&dt=2&is_kids=false&o=aHR0cHM6Ly9obHMxMi5zd2VldC50di9zdHJlYW0vN2l1anRmamo3dHg3aDhucnhtd2Q3ODRhMnc3N2kyOTk2M3A5dGpqYmQ4Z3VqNHY5NGF4ZmozcmZ2YnA2dHB0cmh5OWd2Y3A2c2FxNnV1OGZueWV6ZmR1eHBrcHNxNmpqeWlheGo3NHpoa25oampzaGFodmNlZjV3OGR6OWR0djlhMzhtYTZkMnU4NWo5cHlwZHhuMmRyNnl4aW5oaTVuM3k0cTQ1cG11dnNpZzdtamU5aW10ZDMzZGN6MmR0dXF0dzV3aGs5ZXc%3D&p=1&session=2492431788068939275&u=4658946636260375128&variant=2', slow:1 },
     { n:'🧸 Черепашки-ніндзя', u:'https://stitch-ua8.fastad.pro/stream.m3u8?c=3187&dt=2&is_kids=false&o=aHR0cHM6Ly9obHMxNi5zd2VldC50di9zdHJlYW0vcWJycWFqNGhhYjZwOGh6dGVjZDNzc3d4eGtqd3RydWkzNjZxdmJzcWVqaGF2M24zZjR0bXBnNXlzYjhudGJ0MnVmZGdkNXJwY3phOGVodGo1eWpwdDV2NWprOTRlNzlpZWJqcXl6MzN4d2RudnpwbmRlZTQzanlicmp4anBhc2pzbnNwOGptc2lnY2I2OTVkOHZzNDdpZTVxejRudTU1eTd4ZDdlM3o3aHNmYzN3c3c3M2pzd3plcjlrNWE1OW12aXFqZndodmc%3D&p=1&session=9525880326811533604&u=4658946636260375128&variant=2', slow:1 },
@@ -245,8 +215,7 @@
     { n:'🎵 Музыка 1', u:'https://kino-1.catcast.tv/content/37745/index.m3u8' },
     { n:'🎵 Музыка кино', u:'https://kino-1.catcast.tv/content/37739/index.m3u8' },
     { n:'🎵 NASHE Music', u:'https://cdn15.live-tv.cloud/ua_infinitas_tv/nashemus-abr/playlist.m3u8' },
-    { n:'🎵 Radio Moldova', u:'https://radiolive.trm.md:8001/hls_rmm/muzical.m3u8' },
-    { n:'🎵 Страна FM', u:'https://live-stranafm.cdnvideo.ru/stranafm/smil:stranafm.smil/playlist.m3u8' },
+    { n:'🎵 Radio Moldova', u:'https://radiolive.trm.md:8001/hls_rmm/muzical.m3u8' },    { n:'🎵 Страна FM', u:'https://live-stranafm.cdnvideo.ru/stranafm/smil:stranafm.smil/playlist.m3u8' },
     { n:'🎵 Тезаур ТВ', u:'https://tezaurtv.md/stream/index.m3u8' },
     { n:'🎵 Музыка 2', u:'https://kino-1.catcast.tv/content/37742/index.m3u8' },
     { n:'🎵 Deluxe Rap', u:'https://sdn-global-live-streaming-packager-cache.3qsdn.com/65183/65183_264_live.m3u8' },
@@ -282,10 +251,8 @@
     errTimer = setTimeout(function(){ if (video.readyState < 2) tvError(); }, CHANNELS[chIdx].slow ? 20000 : 9000);
   }
   function tvError(){
-    trying++;
-    if (trying > CHANNELS.length) { statusEl.textContent = 'Каналы сейчас не отвечают 😔 Попробуй включить ТВ ещё раз'; trying = 0; return; }
-    statusEl.textContent = 'Этот канал не отвечает — переключаю дальше… 📡';
-    setTimeout(function(){ if (tvOn) loadChannel(chIdx + 1); }, 600);
+    clearTimeout(errTimer);
+    statusEl.textContent = 'Этот канал сейчас не работает 😔 Включи другой кнопками ⏭ ⏮ или выбери из списка 📺';
   }
   video.addEventListener('playing', function(){ trying = 0; clearTimeout(errTimer); statusEl.textContent = 'Смотрим ' + CHANNELS[chIdx].n + ' 📺 Устраивайся на диване!'; });
   function setTv(on){
