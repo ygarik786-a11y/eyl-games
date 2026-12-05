@@ -8,7 +8,7 @@
 <script>
 // Самообновление каталога: телефон Erik держал старую копию страницы
 // из кэша и не видел новые игры. Сверяемся с gversion.txt на сервере.
-var GAMES_VER = 59;
+var GAMES_VER = 61;
 fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
   var rv = parseInt(t, 10);
   if (rv && rv > GAMES_VER && sessionStorage.getItem("gamesUpd") !== String(rv)) {
@@ -131,6 +131,7 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
   .c-santa  { background:linear-gradient(150deg,#ff6b6b,#a61e1e 60%,#2b0505); }
   .c-winter { background:linear-gradient(150deg,#7dd3fc,#1663ad 60%,#0a2f57); }
   .c-catch  { background:linear-gradient(150deg,#ffd93d,#b8860b 60%,#4a3503); }
+  .c-snow   { background:linear-gradient(150deg,#7ec3ff,#2b7de0 60%,#0a2c5e); }
   .c-race   { background:linear-gradient(150deg,#ff8a3d,#c81e5b 55%,#1d0b2e); }
   .c-stack  { background:linear-gradient(150deg,#8fb8d8,#2b4a6b 60%,#0a1a2e); }
   .c-color  { background:linear-gradient(150deg,#f9a8d4,#a855f7 55%,#3b0764); }
@@ -307,6 +308,18 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
         <h3>🎄 Ёлочка</h3>
         <p>Как та самая игра из ВКонтакте! Наряжай свою ёлочку: лови снежинки, покупай игрушки в магазине, вешай шарики, Деда Мороза, Снегурочку и звезду наверх. Подарки под ёлкой, задания и уровни — от малышки до Ёлки президента!</p>
         <div class="meta">❄️ Снежинки • 🛍️ Магазин • 🎁 Подарки • 🏆 Уровни</div>
+        <div class="play">Играть →</div>
+      </div>
+    </a>
+    <a class="game" href="snow-battle/?u=61">
+      <div class="cover c-snow">
+        <span class="tag">Ловкость • снежки и снеговики</span><span class="new">НОВОЕ</span>
+        <span class="main">⛄</span>
+      </div>
+      <div class="gbody">
+        <h3>❄️ Снежный бой</h3>
+        <p>Зимняя битва снежками! Сбивай снеговиков своими снежками и уворачивайся от их ответных. Три сердечка, уровни всё быстрее и рекорд поля!</p>
+        <div class="meta">⚪ Снежки • ⛄ Снеговики • 🏆 Рекорд</div>
         <div class="play">Играть →</div>
       </div>
     </a>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>❄️ Снежный бой — E.Y.L Games</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:#0a1626; color:#fff; min-height:100vh; overflow-x:hidden; }
+  .wrap { max-width:480px; margin:0 auto; padding:10px 10px 18px; }
+  h1 { font-size:21px; text-align:center; margin:4px 0 8px; }
+  .hud { display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:700; margin-bottom:8px; }
+  .hud .hearts { font-size:17px; letter-spacing:2px; }
+  canvas { display:block; width:100%; background:linear-gradient(180deg,#12325e 0%,#1d4e89 55%,#dceefc 55.2%,#ffffff 100%); border-radius:14px; touch-action:none; }
+  .controls { display:flex; gap:8px; margin-top:10px; }
+  .controls button { flex:1; font-size:24px; padding:14px 0; border:none; border-radius:14px; background:#2b7de0; color:#fff; font-weight:800; cursor:pointer; }
+  .controls button:active { transform:scale(.95); background:#1d5fb8; }
+  .controls .throw { flex:1.4; background:#e0483e; }
+  .controls .throw:active { background:#b8322a; }
+  .start { width:100%; margin-top:10px; font-size:18px; padding:13px 0; border:none; border-radius:14px; background:#22c55e; color:#fff; font-weight:800; cursor:pointer; }
+  .start:active { transform:scale(.97); }
+  .msg { text-align:center; font-size:16px; min-height:22px; margin-top:8px; font-weight:700; }
+  .back { display:block; text-align:center; margin-top:10px; color:#9fd0ff; text-decoration:none; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>❄️ Снежный бой</h1>
+  <div class="hud">
+    <div>🏆 <span id="score">0</span></div>
+    <div>Уровень <span id="level">1</span></div>
+    <div class="hearts" id="hearts">❤️❤️❤️</div>
+  </div>
+  <canvas id="cv" width="460" height="430"></canvas>
+  <div class="controls">
+    <button id="btnLeft">◀️</button>
+    <button id="btnThrow" class="throw">❄️ Бросок!</button>
+    <button id="btnRight">▶️</button>
+  </div>
+  <button class="start" id="btnStart">▶️ Играть</button>
+  <div class="msg" id="msg">Сбей всех снеговиков снежками и уворачивайся от их снежков!</div>
+  <a class="back" href="../">← Все игры</a>
+</div>
+<script>
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = cv.width, H = cv.height, GROUND = H * 0.55;
+var score = 0, level = 1, hearts = 3, playing = false, raf = null;
+var best = +(localStorage.getItem('snowBattleBest') || 0);
+var player = { x: W / 2, speed: 5 };
+var balls = [], enemyBalls = [], snowmen = [], flakes = [];
+var keys = {}, hits = 0, lastThrow = 0, lastEnemyThrow = 0;
+
+function drawEmoji(e, x, y, size) {
+  ctx.font = size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(e, x, y);
+}
+function spawnSnowmen() {
+  snowmen = [];
+  var n = 4 + Math.min(level, 4);
+  for (var i = 0; i < n; i++) {
+    snowmen.push({
+      x: 50 + (W - 100) * (n === 1 ? 0.5 : i / (n - 1)),
+      y: 55 + (i % 2) * 52,
+      dir: (i % 2 ? -1 : 1),
+      speed: 0.7 + level * 0.18 + Math.random() * 0.3,
+      hp: 1
+    });
+  }
+}
+function startGame() {
+  score = 0; level = 1; hearts = 3; hits = 0;
+  balls = []; enemyBalls = []; player.x = W / 2;
+  spawnSnowmen(); updateHud();
+  playing = true;
+  document.getElementById('msg').textContent = 'Вперёд! Сбивай снеговиков! ⛄';
+  if (raf) cancelAnimationFrame(raf);
+  loop();
+}
+function updateHud() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  var h = '';
+  for (var i = 0; i < hearts; i++) h += '❤️';
+  document.getElementById('hearts').textContent = h || '💔';
+}
+function gameOver() {
+  playing = false;
+  if (score > best) { best = score; localStorage.setItem('snowBattleBest', best); }
+  document.getElementById('msg').textContent = 'Игра окончена! Твой счёт: ' + score + ' 🏆 Рекорд: ' + best;
+  draw();
+}
+function loop() {
+  if (!playing) return;
+  step(); draw();
+  raf = requestAnimationFrame(loop);
+}
+function step() {
+  if (keys.left) player.x -= player.speed;
+  if (keys.right) player.x += player.speed;
+  player.x = Math.max(26, Math.min(W - 26, player.x));
+  var now = Date.now();
+  // снеговики ходят
+  for (var i = 0; i < snowmen.length; i++) {
+    var s = snowmen[i];
+    s.x += s.dir * s.speed;
+    if (s.x < 30) { s.x = 30; s.dir = 1; }
+    if (s.x > W - 30) { s.x = W - 30; s.dir = -1; }
+  }
+  // снеговики кидают снежки
+  if (snowmen.length && now - lastEnemyThrow > Math.max(420, 1100 - level * 90)) {
+    lastEnemyThrow = now;
+    var sh = snowmen[Math.floor(Math.random() * snowmen.length)];
+    enemyBalls.push({ x: sh.x, y: sh.y + 22, vy: 2.6 + level * 0.25 });
+  }
+  // мои снежки
+  for (var j = balls.length - 1; j >= 0; j--) {
+    var b = balls[j]; b.y -= 7;
+    if (b.y < -12) { balls.splice(j, 1); continue; }
+    for (var k = snowmen.length - 1; k >= 0; k--) {
+      var sm = snowmen[k];
+      if (Math.abs(b.x - sm.x) < 30 && Math.abs(b.y - sm.y) < 32) {
+        snowmen.splice(k, 1); balls.splice(j, 1);
+        score += 10; hits++;
+        for (var f = 0; f < 7; f++) flakes.push({ x: sm.x, y: sm.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, t: 22 });
+        if (hits % 10 === 0) { level++; document.getElementById('msg').textContent = 'Уровень ' + level + '! Снеговики быстрее! ⛄💨'; }
+        if (!snowmen.length) spawnSnowmen();
+        updateHud();
+        break;
+      }
+    }
+  }
+  // снежки снеговиков
+  for (var m = enemyBalls.length - 1; m >= 0; m--) {
+    var eb = enemyBalls[m]; eb.y += eb.vy;
+    if (eb.y > GROUND + 130) { enemyBalls.splice(m, 1); continue; }
+    if (Math.abs(eb.x - player.x) < 26 && eb.y > GROUND + 78 && eb.y < GROUND + 128) {
+      enemyBalls.splice(m, 1); hearts--; updateHud();
+      document.getElementById('msg').textContent = hearts > 0 ? 'Ай! Попали! Осталось сердечек: ' + hearts : '';
+      if (hearts <= 0) { gameOver(); return; }
+    }
+  }
+  for (var q = flakes.length - 1; q >= 0; q--) {
+    var fl = flakes[q]; fl.x += fl.vx; fl.y += fl.vy; fl.vy += 0.12; fl.t--;
+    if (fl.t <= 0) flakes.splice(q, 1);
+  }
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // снежинки фона
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (var i = 0; i < 26; i++) {
+    var fx = (i * 67 + 23) % W, fy = (i * 41 + ((Date.now() / 28 + i * 13) % 60)) % GROUND;
+    ctx.beginPath(); ctx.arc(fx, fy, 2, 0, 7); ctx.fill();
+  }
+  // ёлки по краям снежного поля
+  drawEmoji('🌲', 24, GROUND + 34, 40);
+  drawEmoji('🌲', W - 24, GROUND + 34, 40);
+  for (var i = 0; i < snowmen.length; i++) drawEmoji('⛄', snowmen[i].x, snowmen[i].y, 46);
+  for (var j = 0; j < balls.length; j++) drawEmoji('⚪', balls[j].x, balls[j].y, 20);
+  for (var k = 0; k < enemyBalls.length; k++) drawEmoji('⚪', enemyBalls[k].x, enemyBalls[k].y, 18);
+  for (var q = 0; q < flakes.length; q++) drawEmoji('❄️', flakes[q].x, flakes[q].y, 15);
+  drawEmoji('🧒', player.x, GROUND + 104, 52);
+  if (!playing && hearts <= 0) drawEmoji('😵', player.x, GROUND + 104, 52);
+}
+function throwBall() {
+  if (!playing) return;
+  var now = Date.now();
+  if (now - lastThrow < 180) return;
+  lastThrow = now;
+  balls.push({ x: player.x, y: GROUND + 74 });
+}
+function hold(id, on, off) {
+  var el = document.getElementById(id);
+  el.addEventListener('touchstart', function(e) { e.preventDefault(); on(); }, { passive: false });
+  el.addEventListener('touchend', function(e) { e.preventDefault(); if (off) off(); }, { passive: false });
+  el.addEventListener('mousedown', on);
+  el.addEventListener('mouseup', function() { if (off) off(); });
+  el.addEventListener('mouseleave', function() { if (off) off(); });
+}
+hold('btnLeft', function() { keys.left = true; }, function() { keys.left = false; });
+hold('btnRight', function() { keys.right = true; }, function() { keys.right = false; });
+hold('btnThrow', throwBall, null);
+cv.addEventListener('touchstart', function(e) {
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  var x = (e.touches[0].clientX - r.left) * (W / r.width);
+  player.x = Math.max(26, Math.min(W - 26, x));
+  throwBall();
+}, { passive: false });
+cv.addEventListener('touchmove', function(e) {
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  var x = (e.touches[0].clientX - r.left) * (W / r.width);
+  player.x = Math.max(26, Math.min(W - 26, x));
+}, { passive: false });
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft') keys.left = true;
+  if (e.key === 'ArrowRight') keys.right = true;
+  if (e.key === ' ') { e.preventDefault(); throwBall(); }
+});
+document.addEventListener('keyup', function(e) {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+});
+document.getElementById('btnStart').addEventListener('click', startGame);
+draw();
+</script>
+</body>
+</html>
