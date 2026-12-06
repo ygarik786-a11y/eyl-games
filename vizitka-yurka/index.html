@@ -68,7 +68,8 @@
 <div class="wrap">
   <div class="sky">
     <div class="sun"></div>
-    <svg class="stork" viewBox="0 0 200 120" aria-label="Аист">
+    <img id="ava-img" alt="Фото Юрки" style="display:none;position:relative;width:118px;height:118px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 8px 22px rgba(30,10,60,.4);margin:4px auto 6px">
+    <svg class="stork" id="stork-svg" viewBox="0 0 200 120" aria-label="Аист">
       <path d="M14 66 Q52 30 96 40 Q84 26 104 18 Q98 34 112 40 Q150 30 186 52 Q150 52 128 62 Q150 64 168 78 Q138 76 118 66 Q84 92 40 84 Q64 76 66 66 Q38 78 14 66 Z" fill="#ffffff"/>
       <path d="M96 40 Q130 8 168 12 Q136 20 116 46 Z" fill="#f4f6ff"/>
       <path d="M168 12 L188 18 L168 22 Z" fill="#ff8c42"/>
@@ -85,6 +86,12 @@
       <path d="M0 30 Q120 8 260 22 T640 18 V44 H0 Z" fill="#14532d"/>
       <path d="M0 38 Q160 22 340 32 T640 30 V44 H0 Z" fill="#0d2b1d"/>
     </svg>
+  </div>
+
+  <div style="text-align:center;margin-top:18px">
+    <label for="ava-file" style="display:inline-block;padding:10px 18px;border-radius:999px;border:1px solid rgba(127,227,200,.55);background:rgba(10,162,161,.14);color:#b8fff4;font-size:14.5px;cursor:pointer">📷 Поставить своё фото</label>
+    <input id="ava-file" type="file" accept="image/*" hidden>
+    <button id="ava-del" style="display:none;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#a9c8b2;font-size:14.5px;cursor:pointer">Убрать фото</button>
   </div>
 
   <section>
@@ -209,6 +216,55 @@
     function done(){ alert('Список скопирован! Пришли его Erik — и всё впишут насовсем.'); }
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ prompt('Скопируй список и пришли Erik:', text); }); }
     else { prompt('Скопируй список и пришли Erik:', text); }
+  });
+  render();
+})();
+</script>
+<script>
+(function(){
+  var KEY = 'yurka-vizitka-ava';
+  var img = document.getElementById('ava-img');
+  var stork = document.getElementById('stork-svg');
+  var del = document.getElementById('ava-del');
+  var file = document.getElementById('ava-file');
+  function render(){
+    var d = null;
+    try { d = localStorage.getItem(KEY); } catch(e){}
+    if(d){
+      img.src = d; img.style.display = 'block';
+      if(stork) stork.style.display = 'none';
+      del.style.display = 'inline-block';
+    } else {
+      img.style.display = 'none'; img.removeAttribute('src');
+      if(stork) stork.style.display = 'block';
+      del.style.display = 'none';
+    }
+  }
+  file.addEventListener('change', function(){
+    var f = file.files && file.files[0];
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var size = 256;
+        var c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        var ctx = c.getContext('2d');
+        var side = Math.min(im.width, im.height);
+        ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, size, size);
+        try {
+          localStorage.setItem(KEY, c.toDataURL('image/jpeg', 0.85));
+        } catch(e){ alert('Фото не влезло в память телефона — выбери другое'); return; }
+        render();
+      };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  del.addEventListener('click', function(){
+    try { localStorage.removeItem(KEY); } catch(e){}
+    render();
   });
   render();
 })();
