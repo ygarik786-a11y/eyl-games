@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Юрка — Белсат</title>
+<meta name="description" content="Визитка Юрки — создателя белорусской соцсети Белсат.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: linear-gradient(180deg, #0a1f16 0%, #0d2b1d 55%, #0a2018 100%);
+    color: #eef7f0;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+  .sky {
+    position: relative;
+    margin: 0 -16px;
+    padding: 44px 16px 30px;
+    background: linear-gradient(180deg, #2b1055 0%, #7597de 34%, #ff9a5a 68%, #ffcf6e 100%);
+    overflow: hidden;
+    text-align: center;
+  }
+  .sun {
+    position: absolute; left: 50%; top: 26px; transform: translateX(-50%);
+    width: 190px; height: 190px; border-radius: 50%;
+    background: radial-gradient(circle, #fff3b0 0%, #ffd35c 45%, rgba(255,170,60,.0) 72%);
+  }
+  .stork { position: relative; width: 150px; height: auto; margin: 6px auto 2px; display:block;
+           filter: drop-shadow(0 6px 10px rgba(30,10,60,.35)); animation: float 4.5s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  h1 { position: relative; font-size: 40px; letter-spacing: .5px; color: #fff;
+       text-shadow: 0 2px 14px rgba(40,10,70,.45); }
+  .role { position: relative; margin-top: 6px; font-size: 16px; color: #fff8ea;
+          text-shadow: 0 1px 8px rgba(40,10,70,.5); }
+  .badges { position: relative; margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .badge { background: rgba(10,32,22,.55); border: 1px solid rgba(255,220,130,.65); color: #ffe9a8;
+           padding: 6px 14px; border-radius: 999px; font-size: 14px; backdrop-filter: blur(3px); }
+  .badge.teal { border-color: rgba(64,224,208,.7); color: #b8fff4; }
+  .hills { display:block; width: 100%; height: 44px; margin: 18px 0 -30px; }
+  section { margin-top: 30px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 2px; color: #7fe3c8; margin-bottom: 6px; }
+  .sub { color: #a9c8b2; font-size: 14px; margin-bottom: 14px; }
+  .card {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(127,227,200,.25);
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+    text-decoration: none; color: #eef7f0; transition: transform .15s, border-color .15s, background .15s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #0aa2a1; background: rgba(10,162,161,.14); }
+  .ico { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+         font-size: 25px; background: linear-gradient(145deg, #0aa2a1, #077a79); }
+  .ico.tg { background: linear-gradient(145deg, #2aabee, #1d7fc2); }
+  .ico.me { background: linear-gradient(145deg, #ffb347, #ff7a18); }
+  .card b { display: block; font-size: 17px; }
+  .card span { display: block; font-size: 13.5px; color: #a9c8b2; margin-top: 2px; }
+  .arrow { margin-left: auto; font-size: 20px; color: #7fe3c8; }
+  .about { background: rgba(255,255,255,.06); border: 1px solid rgba(127,227,200,.25); border-radius: 16px; padding: 16px 18px; font-size: 15.5px; line-height: 1.55; }
+  .about b { color: #ffe9a8; }
+  .qr { text-align: center; margin-top: 30px; }
+  .qr img { width: 168px; height: 168px; border-radius: 14px; background: #fff; padding: 6px; }
+  .qr p { color: #a9c8b2; font-size: 13.5px; margin-top: 8px; }
+  footer { text-align: center; color: #6f9a80; font-size: 13px; margin-top: 34px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sky">
+    <div class="sun"></div>
+    <svg class="stork" viewBox="0 0 200 120" aria-label="Аист">
+      <path d="M14 66 Q52 30 96 40 Q84 26 104 18 Q98 34 112 40 Q150 30 186 52 Q150 52 128 62 Q150 64 168 78 Q138 76 118 66 Q84 92 40 84 Q64 76 66 66 Q38 78 14 66 Z" fill="#ffffff"/>
+      <path d="M96 40 Q130 8 168 12 Q136 20 116 46 Z" fill="#f4f6ff"/>
+      <path d="M168 12 L188 18 L168 22 Z" fill="#ff8c42"/>
+      <circle cx="160" cy="15" r="3.2" fill="#233"/>
+      <path d="M60 84 L52 108 M74 82 L70 106" stroke="#ff8c42" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <h1>Юрка</h1>
+    <div class="role">Создатель соцсети Белсат</div>
+    <div class="badges">
+      <div class="badge">👑 Создатель Белсата</div>
+      <div class="badge teal">Беларусь</div>
+    </div>
+    <svg class="hills" viewBox="0 0 640 44" preserveAspectRatio="none">
+      <path d="M0 30 Q120 8 260 22 T640 18 V44 H0 Z" fill="#14532d"/>
+      <path d="M0 38 Q160 22 340 32 T640 30 V44 H0 Z" fill="#0d2b1d"/>
+    </svg>
+  </div>
+
+  <section>
+    <h2>Мои соцсети</h2>
+    <div class="sub">Заходи в гости — я всегда рад своим</div>
+    <a class="card" href="https://eriksocial.alwaysdata.net/belsat" target="_blank" rel="noopener">
+      <div class="ico">🕊️</div>
+      <div><b>Белсат — моя соцсеть</b><span>Белорусская соцсеть для своих: посты, подарки, гости и ещё куча фишек</span></div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://eriksocial.alwaysdata.net/belsat/id1" target="_blank" rel="noopener">
+      <div class="ico me">👤</div>
+      <div><b>Я в Белсате</b><span>Моя страница — заходи, дружи, дари подарки</span></div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://t.me/yurka_216" target="_blank" rel="noopener">
+      <div class="ico tg">✈️</div>
+      <div><b>Telegram</b><span>@yurka_216 — написать мне</span></div>
+      <div class="arrow">→</div>
+    </a>
+  </section>
+
+  <section>
+    <h2>Обо мне</h2>
+    <div class="about">Я — <b>Юрка</b> из Беларуси, создатель соцсети <b>Белсат</b>. У нас уютно: свои люди, подарки, обнимашки и никаких чужих. Заходи в Белсат — встретим как родного.</div>
+  </section>
+
+  <div class="qr">
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=https%3A%2F%2Fygarik786-a11y.github.io%2Feyl-games%2Fvizitka-yurka%2F" alt="QR-код визитки">
+    <p>Наведи камеру — откроется моя визитка</p>
+  </div>
+
+  <footer>🕊️ Белсат · © 2026 Юрка</footer>
+</div>
+</body>
+</html>
