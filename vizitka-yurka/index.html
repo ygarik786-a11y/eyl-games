@@ -105,6 +105,18 @@
       <div><b>Telegram</b><span>@yurka_216 — написать мне</span></div>
       <div class="arrow">→</div>
     </a>
+    <div id="my-links"></div>
+    <button id="add-toggle" style="width:100%;padding:13px;border-radius:14px;border:1px dashed rgba(127,227,200,.55);background:rgba(10,162,161,.12);color:#b8fff4;font-size:15.5px;cursor:pointer">➕ Вписать свои соцсети</button>
+    <div id="add-form" style="display:none;margin-top:12px;background:rgba(255,255,255,.06);border:1px solid rgba(127,227,200,.25);border-radius:16px;padding:14px">
+      <select id="net-name" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(127,227,200,.35);background:#0d2b1d;color:#eef7f0;font-size:15px;margin-bottom:10px">
+        <option>ВКонтакте</option><option>Instagram</option><option>Одноклассники</option>
+        <option>Facebook</option><option>YouTube</option><option>TikTok</option>
+        <option>Telegram</option><option>Другая сеть</option>
+      </select>
+      <input id="net-url" type="text" placeholder="Ссылка или ник, например: vk.com/id123" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(127,227,200,.35);background:#0d2b1d;color:#eef7f0;font-size:15px;margin-bottom:10px">
+      <button id="net-add" style="width:100%;padding:12px;border:none;border-radius:11px;background:linear-gradient(135deg,#0aa2a1,#077a79);color:#fff;font-size:15.5px;cursor:pointer">Добавить на визитку</button>
+      <button id="net-copy" style="width:100%;padding:11px;margin-top:9px;border-radius:11px;border:1px solid rgba(127,227,200,.35);background:transparent;color:#b8fff4;font-size:14.5px;cursor:pointer">📋 Скопировать список — прислать Erik, чтобы вписал насовсем</button>
+    </div>
   </section>
 
   <section>
@@ -119,5 +131,63 @@
 
   <footer>🕊️ Белсат · © 2026 Юрка</footer>
 </div>
+<script>
+(function(){
+  var KEY = 'yurka-vizitka-links';
+  var ICONS = {'ВКонтакте':'🟦','Instagram':'📸','Одноклассники':'🟧','Facebook':'📘','YouTube':'▶️','TikTok':'🎵','Telegram':'✈️','Другая сеть':'🔗'};
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function save(l){ try { localStorage.setItem(KEY, JSON.stringify(l)); } catch(e){} }
+  function norm(u){
+    u = (u||'').trim();
+    if(!u) return '';
+    if(/^https?:\/\//i.test(u)) return u;
+    if(u.indexOf('.') > -1) return 'https://' + u.replace(/^\/+/, '');
+    return u;
+  }
+  function render(){
+    var box = document.getElementById('my-links');
+    var links = load();
+    box.innerHTML = '';
+    links.forEach(function(l, i){
+      var a = document.createElement('a');
+      a.className = 'card'; a.target = '_blank'; a.rel = 'noopener';
+      var url = norm(l.url);
+      a.href = /^https?:\/\//i.test(url) ? url : '#';
+      a.innerHTML = '<div class="ico">' + (ICONS[l.name] || '🔗') + '</div>' +
+        '<div><b></b><span></span></div>' +
+        '<div class="arrow">→</div>' +
+        '<button title="Убрать" style="margin-left:6px;background:transparent;border:none;color:#a9c8b2;font-size:17px;cursor:pointer">✕</button>';
+      a.querySelector('b').textContent = l.name;
+      a.querySelector('span').textContent = l.url;
+      a.querySelector('button').addEventListener('click', function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        var arr = load(); arr.splice(i, 1); save(arr); render();
+      });
+      box.appendChild(a);
+    });
+  }
+  var toggle = document.getElementById('add-toggle');
+  var form = document.getElementById('add-form');
+  toggle.addEventListener('click', function(){
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('net-add').addEventListener('click', function(){
+    var name = document.getElementById('net-name').value;
+    var url = document.getElementById('net-url').value.trim();
+    if(!url){ alert('Впиши ссылку или ник'); return; }
+    var arr = load(); arr.push({name: name, url: url}); save(arr); render();
+    document.getElementById('net-url').value = '';
+  });
+  document.getElementById('net-copy').addEventListener('click', function(){
+    var arr = load();
+    if(!arr.length){ alert('Пока пусто — сначала добавь свои соцсети'); return; }
+    var text = arr.map(function(l){ return l.name + ': ' + l.url; }).join('\n');
+    function done(){ alert('Список скопирован! Пришли его Erik — и всё впишут насовсем.'); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ prompt('Скопируй список и пришли Erik:', text); }); }
+    else { prompt('Скопируй список и пришли Erik:', text); }
+  });
+  render();
+})();
+</script>
 </body>
 </html>
