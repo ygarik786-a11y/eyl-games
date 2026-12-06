@@ -8,7 +8,7 @@
 <script>
 // Самообновление каталога: телефон Erik держал старую копию страницы
 // из кэша и не видел новые игры. Сверяемся с gversion.txt на сервере.
-var GAMES_VER = 62;
+var GAMES_VER = 63;
 fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
   var rv = parseInt(t, 10);
   if (rv && rv > GAMES_VER && sessionStorage.getItem("gamesUpd") !== String(rv)) {
@@ -204,6 +204,18 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
 
   <h2 class="sec">🎮 Все игры</h2>
   <div class="grid">
+    <a class="game" href="gta/?u=63">
+      <div class="cover c-gta">
+        <span class="tag">Браузер • настоящие GTA</span><span class="new">НОВОЕ</span>
+        <span class="main">🚗</span>
+      </div>
+      <div class="gbody">
+        <h3>🚗 GTA в браузере</h3>
+        <p>Настоящие GTA прямо в браузере: San Andreas, Vice City и GTA III! Игры живут на своих сайтах, а у нас занимают 0 МБ — кнопки ведут прямо в игру.</p>
+        <div class="meta">🚗 San Andreas • 🌴 Vice City • 🏙️ GTA III</div>
+        <div class="play">Играть →</div>
+      </div>
+    </a>
     <a class="game" href="coloring/?u=58">
       <div class="cover c-color">
         <span class="tag">Раскраски • для всех</span><span class="new">НОВОЕ</span>
@@ -321,18 +333,6 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
         <h3>❄️ Снежный бой</h3>
         <p>Зимняя битва снежками! Сбивай снеговиков своими снежками и уворачивайся от их ответных. Три сердечка, уровни всё быстрее и рекорд поля!</p>
         <div class="meta">⚪ Снежки • ⛄ Снеговики • 🏆 Рекорд</div>
-        <div class="play">Играть →</div>
-      </div>
-    </a>
-    <a class="game" href="gta/?u=62">
-      <div class="cover c-gta">
-        <span class="tag">Браузер • настоящие GTA</span><span class="new">НОВОЕ</span>
-        <span class="main">🚗</span>
-      </div>
-      <div class="gbody">
-        <h3>🚗 GTA в браузере</h3>
-        <p>Настоящие GTA прямо в браузере: San Andreas, Vice City и GTA III! Игры живут на своих сайтах, а у нас занимают 0 МБ — кнопки ведут прямо в игру.</p>
-        <div class="meta">🚗 San Andreas • 🌴 Vice City • 🏙️ GTA III</div>
         <div class="play">Играть →</div>
       </div>
     </a>
