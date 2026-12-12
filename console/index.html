@@ -26,7 +26,7 @@ h1{margin:0 0 6px;font-size:clamp(26px,6vw,44px);text-align:center;background:li
 .play{display:none;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
 .play a{background:linear-gradient(90deg,#ffb300,#ff5a8a);color:#111;font-weight:1000;text-decoration:none;padding:13px 20px;border-radius:999px}
 .touch{display:none;gap:8px;margin-top:12px}
-.touch button{width:58px;height:58px;border-radius:16px;border:1px solid #5a6b94;background:#1c2440;color:#fff;font-size:24px}
+.dpad,.btns,.screen,.power{cursor:pointer}.touch button{width:58px;height:58px;border-radius:16px;border:1px solid #5a6b94;background:#1c2440;color:#fff;font-size:24px}
 </style></head><body>
 <div class="stage">
 <h1>🎮 E.Y.L ПРИСТАВКА</h1><p class="sub">Листай вниз — приставка соберётся по деталям. А потом в неё можно играть!</p>
@@ -81,6 +81,11 @@ function tick(){
  c.fillStyle='#fff';c.font='bold 16px system-ui';c.fillText('E.Y.L  счёт: '+score,10,22);
 }
 const D={left:{x:-1,y:0},right:{x:1,y:0},up:{x:0,y:-1},down:{x:0,y:1}};
+// Console itself is playable: dpad/buttons/screen work
+document.querySelector('.dpad').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;const d=Math.abs(x)>Math.abs(y)?(x>0?D.right:D.left):(y>0?D.down:D.up);if(d.x!==-dir.x||d.y!==-dir.y)dir=d});
+document.querySelector('.btns').addEventListener('click',()=>{if(!started)start()});
+document.querySelector('.screen').addEventListener('click',()=>{if(!started)start()});
+document.querySelector('.power').addEventListener('click',()=>{scrollTo({top:document.body.scrollHeight,behavior:'smooth'})});
 document.querySelectorAll('#touch button').forEach(b=>b.onclick=()=>{const d=D[b.dataset.d];if(d.x!==-dir.x||d.y!==-dir.y)dir=d});
 addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(m){const d=D[m];if(d.x!==-dir.x||d.y!==-dir.y)dir=d}});
 </script></body></html>
