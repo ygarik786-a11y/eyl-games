@@ -1,0 +1,86 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E.Y.L Приставка — собери и играй</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,#2a3560,#070a18 60%);color:#fff;overflow-x:hidden}
+.stage{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+h1{margin:0 0 6px;font-size:clamp(26px,6vw,44px);text-align:center;background:linear-gradient(90deg,#fff,#59f3ff,#ff5cc8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.85;text-align:center;margin:0 0 18px}
+.console{position:relative;width:min(560px,96vw);height:min(300px,52vw);border-radius:36px;background:linear-gradient(145deg,#2b3552,#0a0e1e 65%);border:2px solid #5a6b94;box-shadow:0 35px 70px #000a,0 0 45px #4defff33}
+.part{position:absolute;transition:none;will-change:transform,opacity}
+.screen{left:50%;top:50%;width:56%;height:76%;transform:translate(-50%,-50%);background:#0b2b1a;border:4px solid #111;border-radius:16px;overflow:hidden}
+.screen canvas{width:100%;height:100%;display:block}
+.dpad{left:4%;top:50%;width:17%;aspect-ratio:1;transform:translateY(-50%)}
+.dpad i{position:absolute;background:#1c2440;border:2px solid #46557c;border-radius:8px}
+.dpad i:nth-child(1){left:34%;top:0;width:32%;height:100%}.dpad i:nth-child(2){left:0;top:34%;width:100%;height:32%}
+.btns{right:4%;top:50%;width:17%;aspect-ratio:1;transform:translateY(-50%)}
+.btns i{position:absolute;width:42%;aspect-ratio:1;border-radius:50%;border:2px solid #0006}
+.btns i:nth-child(1){left:29%;top:0;background:#ff5c5c}.btns i:nth-child(2){right:0;top:29%;background:#ffd54a}
+.btns i:nth-child(3){left:29%;bottom:0;background:#4ade80}.btns i:nth-child(4){left:0;top:29%;background:#59b7ff}
+.logo{left:50%;top:5%;transform:translateX(-50%);font-weight:1000;letter-spacing:.18em;color:#59f3ff}
+.speaker{bottom:6%;width:12%;height:8%;background:repeating-linear-gradient(90deg,#46557c 0 4px,transparent 4px 9px);border-radius:6px}
+.sp1{left:5%}.sp2{right:5%}
+.power{right:6%;top:6%;width:12px;height:12px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80}
+.hint{margin-top:18px;font-weight:800;text-align:center}
+.bar{width:min(420px,90vw);height:10px;background:#ffffff22;border-radius:99px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#59f3ff,#ff5cc8)}
+.scroll{height:260vh}
+.play{display:none;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.play a{background:linear-gradient(90deg,#ffb300,#ff5a8a);color:#111;font-weight:1000;text-decoration:none;padding:13px 20px;border-radius:999px}
+.touch{display:none;gap:8px;margin-top:12px}
+.touch button{width:58px;height:58px;border-radius:16px;border:1px solid #5a6b94;background:#1c2440;color:#fff;font-size:24px}
+</style></head><body>
+<div class="stage">
+<h1>🎮 E.Y.L ПРИСТАВКА</h1><p class="sub">Листай вниз — приставка соберётся по деталям. А потом в неё можно играть!</p>
+<div class="console" id="console">
+<div class="part logo" data-from="0,-160">E.Y.L</div>
+<div class="part power" data-from="160,-120"></div>
+<div class="part screen" data-from="0,-260"><canvas id="cv" width="320" height="240"></canvas></div>
+<div class="part dpad" data-from="-280,0"><i></i><i></i></div>
+<div class="part btns" data-from="280,0"><i></i><i></i><i></i><i></i></div>
+<div class="part speaker sp1" data-from="-200,160"></div>
+<div class="part speaker sp2" data-from="200,160"></div>
+</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="hint" id="hint">👇 Листай вниз, собирай приставку</div>
+<div class="touch" id="touch"><button data-d="left">⬅️</button><button data-d="up">⬆️</button><button data-d="down">⬇️</button><button data-d="right">➡️</button></div>
+<div class="play" id="play"><a href="../snake/">🐍 Змейка</a><a href="../duckhunt/">🦆 Утки</a><a href="../tetris/">🧱 Тетрис</a><a href="../">🎮 Все игры E.Y.L</a></div>
+</div><div class="scroll"></div>
+<script>
+const parts=[...document.querySelectorAll('.part')];
+const base=parts.map(p=>getComputedStyle(p).transform);
+function render(){
+ const max=document.documentElement.scrollHeight-innerHeight;
+ const t=Math.min(1,scrollY/(max*.72));
+ document.getElementById('bar').style.width=(t*100)+'%';
+ parts.forEach((p,i)=>{
+  const [x,y]=p.dataset.from.split(',').map(Number);
+  const local=Math.min(1,Math.max(0,t*1.35-i*.055));
+  const e=1-Math.pow(1-local,3);
+  const b=base[i]==='none'?'':base[i];
+  p.style.transform=b+' translate('+(x*(1-e))+'px,'+(y*(1-e))+'px) rotate('+((1-e)*(i%2?14:-14))+'deg)';
+  p.style.opacity=.15+.85*e;
+ });
+ const done=t>.96;
+ document.getElementById('hint').textContent=done?'✅ Приставка собрана! Играй прямо на экране — змейка уже идёт 🐍':'👇 Листай вниз, собирай приставку';
+ document.getElementById('play').style.display=done?'flex':'none';
+ document.getElementById('touch').style.display=done?'flex':'none';
+ if(done&&!started)start();
+}
+addEventListener('scroll',render,{passive:true});render();
+// Snake on the console screen
+let started=false,dir={x:1,y:0},snake,food,score;
+function start(){started=true;snake=[{x:8,y:7},{x:7,y:7},{x:6,y:7}];food={x:12,y:7};score=0;setInterval(tick,160)}
+function tick(){
+ const cv=document.getElementById('cv'),c=cv.getContext('2d'),S=20;
+ const head={x:(snake[0].x+dir.x+16)%16,y:(snake[0].y+dir.y+12)%12};
+ if(snake.some(s=>s.x===head.x&&s.y===head.y)){snake=[{x:8,y:7},{x:7,y:7}];score=0}
+ snake.unshift(head);
+ if(head.x===food.x&&head.y===food.y){score++;food={x:Math.floor(Math.random()*16),y:Math.floor(Math.random()*12)}}else snake.pop();
+ c.fillStyle='#0b2b1a';c.fillRect(0,0,320,240);
+ c.fillStyle='#ff5c5c';c.beginPath();c.arc(food.x*S+10,food.y*S+10,8,0,7);c.fill();
+ snake.forEach((s,i)=>{c.fillStyle=i?'#4ade80':'#bbf7d0';c.fillRect(s.x*S+1,s.y*S+1,S-2,S-2)});
+ c.fillStyle='#fff';c.font='bold 16px system-ui';c.fillText('E.Y.L  счёт: '+score,10,22);
+}
+const D={left:{x:-1,y:0},right:{x:1,y:0},up:{x:0,y:-1},down:{x:0,y:1}};
+document.querySelectorAll('#touch button').forEach(b=>b.onclick=()=>{const d=D[b.dataset.d];if(d.x!==-dir.x||d.y!==-dir.y)dir=d});
+addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(m){const d=D[m];if(d.x!==-dir.x||d.y!==-dir.y)dir=d}});
+</script></body></html>
