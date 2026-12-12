@@ -24,7 +24,7 @@ h1{margin:0 0 6px;font-size:clamp(26px,6vw,44px);text-align:center;background:li
 .bar{width:min(420px,90vw);height:10px;background:#ffffff22;border-radius:99px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#59f3ff,#ff5cc8)}
 .scroll{height:260vh}
 .play{display:none;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
-.play a{background:linear-gradient(90deg,#ffb300,#ff5a8a);color:#111;font-weight:1000;text-decoration:none;padding:13px 20px;border-radius:999px}
+.play button{background:linear-gradient(90deg,#59f3ff,#a76cff);border:0;color:#111;font-weight:1000;padding:13px 18px;border-radius:999px;cursor:pointer}.play a{background:linear-gradient(90deg,#ffb300,#ff5a8a);color:#111;font-weight:1000;text-decoration:none;padding:13px 20px;border-radius:999px}
 .touch{display:none;gap:8px;margin-top:12px}
 .dpad,.btns,.screen,.power{cursor:pointer}.touch button{width:58px;height:58px;border-radius:16px;border:1px solid #5a6b94;background:#1c2440;color:#fff;font-size:24px}
 </style></head><body>
@@ -42,6 +42,15 @@ h1{margin:0 0 6px;font-size:clamp(26px,6vw,44px);text-align:center;background:li
 <div class="bar"><i id="bar"></i></div>
 <div class="hint" id="hint">👇 Листай вниз, собирай приставку</div>
 <div class="touch" id="touch"><button data-d="left">⬅️</button><button data-d="up">⬆️</button><button data-d="down">⬇️</button><button data-d="right">➡️</button></div>
+<div class="play" id="carts">
+<button data-game="../dendy/balloon/">🎈 Balloon Fight</button>
+<button data-game="../dendy/pacman/">🟡 Pac-Man</button>
+<button data-game="../dendy/iceclimber/">🧊 Ice Climber</button>
+<button data-game="../dendy/digdug/">⛏️ Dig Dug</button>
+<button data-game="../dendy/">🕹️ Все Денди</button>
+<button data-game="../emoji-racing/">🦔 Гонки как Сега</button>
+</div>
+<div id="slot" style="display:none;width:min(560px,96vw);height:62dvh;margin-top:14px;border:3px solid #5a6b94;border-radius:20px;overflow:hidden;background:#000"><iframe id="gameframe" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen"></iframe></div>
 <div class="play" id="play"><a href="../snake/">🐍 Змейка</a><a href="../duckhunt/">🦆 Утки</a><a href="../tetris/">🧱 Тетрис</a><a href="../">🎮 Все игры E.Y.L</a></div>
 </div><div class="scroll"></div>
 <script>
@@ -61,7 +70,7 @@ function render(){
  });
  const done=t>.96;
  document.getElementById('hint').textContent=done?'✅ Приставка собрана! Играй прямо на экране — змейка уже идёт 🐍':'👇 Листай вниз, собирай приставку';
- document.getElementById('play').style.display=done?'flex':'none';
+ document.getElementById('play').style.display=done?'flex':'none';document.getElementById('carts').style.display=done?'flex':'none';
  document.getElementById('touch').style.display=done?'flex':'none';
  if(done&&!started)start();
 }
@@ -88,4 +97,10 @@ document.querySelector('.screen').addEventListener('click',()=>{if(!started)star
 document.querySelector('.power').addEventListener('click',()=>{scrollTo({top:document.body.scrollHeight,behavior:'smooth'})});
 document.querySelectorAll('#touch button').forEach(b=>b.onclick=()=>{const d=D[b.dataset.d];if(d.x!==-dir.x||d.y!==-dir.y)dir=d});
 addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(m){const d=D[m];if(d.x!==-dir.x||d.y!==-dir.y)dir=d}});
+document.querySelectorAll('#carts button').forEach(b=>b.onclick=()=>{
+ document.getElementById('slot').style.display='block';
+ document.getElementById('gameframe').src=b.dataset.game;
+ document.getElementById('hint').textContent='💾 Картридж вставлен! Играй прямо в приставке 🎮';
+ document.getElementById('slot').scrollIntoView({behavior:'smooth',block:'center'});
+});
 </script></body></html>
