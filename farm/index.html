@@ -1115,16 +1115,18 @@ function render(){
   });
 }
 $("harvestAll").onclick = harvestAll;
-$("transferBtn").onclick = async ()=>{
-  const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-  const choice = prompt("Чтобы перенести ферму СЮДА из браузера: вставь код сюда и нажми OK.\nЧтобы забрать ферму ОТСЮДА: нажми Отмена — код скопируется, вставь его в приложении.");
-  if (choice) {
-    try { const data = JSON.parse(decodeURIComponent(escape(atob(choice.trim()))));
-      if (!data.beds) throw 0; S = data; save(); alert("Ферма перенесена! 🎉"); location.reload();
-    } catch(e){ alert("Код не подошёл 😢"); }
+$("transferBtn").onclick = ()=>{
+  if (confirm("Скачать файл фермы? Потом в приложении нажми эту же кнопку и выбери файл.\nОтмена — загрузить файл фермы сюда.")) {
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+    a.download='ferma.json'; a.click();
   } else {
-    try { await navigator.clipboard.writeText(code); alert("Код фермы скопирован! Вставь его в приложении 📦"); }
-    catch(e){ prompt("Скопируй код фермы:", code); }
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange=()=>{ const f=inp.files[0]; if(!f)return;
+      f.text().then(t=>{ try{ const data=JSON.parse(t); if(!data.beds)throw 0;
+        S=data; save(); alert("Ферма перенесена! 🎉"); location.reload();
+      }catch(e){ alert("Файл не подошёл 😢"); } }); };
+    inp.click();
   }
 };
 $("resetBtn").onclick = ()=>{
