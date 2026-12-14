@@ -162,6 +162,7 @@
 
   <footer>
     Игра от компании E.Y.L 👑 • Прогресс хранится в вашем телефоне<br>
+    <button id="transferBtn">📦 Перенести ферму</button><br>
     <button id="resetBtn">Сбросить ферму и начать заново</button>
   </footer>
 </div>
@@ -1114,6 +1115,18 @@ function render(){
   });
 }
 $("harvestAll").onclick = harvestAll;
+$("transferBtn").onclick = async ()=>{
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  const choice = prompt("Чтобы перенести ферму СЮДА из браузера: вставь код сюда и нажми OK.\nЧтобы забрать ферму ОТСЮДА: нажми Отмена — код скопируется, вставь его в приложении.");
+  if (choice) {
+    try { const data = JSON.parse(decodeURIComponent(escape(atob(choice.trim()))));
+      if (!data.beds) throw 0; S = data; save(); alert("Ферма перенесена! 🎉"); location.reload();
+    } catch(e){ alert("Код не подошёл 😢"); }
+  } else {
+    try { await navigator.clipboard.writeText(code); alert("Код фермы скопирован! Вставь его в приложении 📦"); }
+    catch(e){ prompt("Скопируй код фермы:", code); }
+  }
+};
 $("resetBtn").onclick = ()=>{
   if (confirm("Сбросить ферму и начать заново?")) { S = freshState(); save(); location.reload(); }
 };
