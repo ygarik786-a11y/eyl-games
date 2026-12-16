@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>😡 Всех слать нахуй — E.Y.L Games</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(160deg,#1b1035,#4a1030 55%,#0b0b14);color:#fff;font-family:Verdana,sans-serif;min-height:100vh;text-align:center;padding:14px 10px 24px;overflow:hidden}
+a.back{color:#ffb3d9;font-size:14px;text-decoration:none}
+h1{font-size:34px;margin:18px 0 8px;text-shadow:0 4px 24px #000}
+.sub{color:#e8d7e8;font-size:16px;margin-bottom:22px}
+button.big{font-size:25px;font-weight:800;padding:20px 30px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;box-shadow:0 12px 40px rgba(255,46,136,.45);cursor:pointer}
+button.big:active{transform:scale(.96)}
+#phrase{font-size:23px;font-weight:700;min-height:34px;margin-top:22px}
+#count{font-size:17px;opacity:.92;margin-top:8px}
+.fly{position:fixed;font-size:36px;pointer-events:none;animation:fly 1.4s ease-out forwards;z-index:5}
+@keyframes fly{to{transform:translateY(-72vh) rotate(40deg);opacity:0}}
+</style></head><body>
+<a class="back" href="../">← Все игры</a>
+<h1>😡 Всех слать нахуй 🤬</h1>
+<p class="sub">Официальная игра Erik. Нажимай, когда достали.</p>
+<button class="big" id="btn">😡 Послать всех нахуй 🤬</button>
+<div id="phrase"></div>
+<div id="count"></div>
+<script>
+const phrases=["Все посланы нахуй 🤣","Готово. Все идут нахуй.","Доставка выполнена: нахуй.","Ещё разок для надёжности 🤣","Тишина. Красота. Все нахуй.","Erik спокоен. Все нахуй."];
+let n=+localStorage.getItem('poslal')||0;
+const phrase=document.getElementById('phrase'),count=document.getElementById('count');
+function show(){count.textContent=n?('Послано раз: '+n):''}
+show();
+document.getElementById('btn').onclick=function(){
+  n++;localStorage.setItem('poslal',n);show();
+  phrase.textContent=phrases[Math.floor(Math.random()*phrases.length)];
+  for(let i=0;i<16;i++){const s=document.createElement('span');s.className='fly';
+    s.textContent=['😡','🤬','👿','💢','🖕','😤'][i%6];
+    s.style.left=(Math.random()*92)+'vw';s.style.top='88vh';
+    s.style.animationDelay=(Math.random()*.25)+'s';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1800);}
+  if(navigator.vibrate)navigator.vibrate(60);
+};
+</script>
+<script src="../eyl-i18n.js"></script>
+</body></html>
