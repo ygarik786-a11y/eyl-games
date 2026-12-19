@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🔴 Не нажимай красную кнопку! — E.Y.L Games</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(700px 420px at 50% -10%,rgba(255,45,85,.28),transparent 65%),linear-gradient(160deg,#17102c,#090912 70%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;text-align:center;padding:52px 12px 20px;overflow-x:hidden}
+a.back{color:#ffb3c8;font-size:15px;text-decoration:none;position:absolute;left:14px;top:14px;font-weight:700}
+h1{font-size:32px;line-height:1.12;margin:8px 0 6px;text-shadow:0 4px 24px #000}
+.sub{color:#e9dbea;font-size:16px;margin-bottom:12px}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.stats span{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px}
+#arena{position:relative;height:min(52vh,430px);min-height:330px;max-width:620px;margin:0 auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);border-radius:28px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 45px rgba(0,0,0,.35)}
+#arena:before{content:"⚠️";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:150px;opacity:.07}
+#btn{position:absolute;width:154px;height:154px;border-radius:50%;border:8px solid #7f1025;background:radial-gradient(circle at 35% 28%,#ff8fa3,#ff2447 48%,#b80025);color:#fff;font-size:21px;font-weight:900;line-height:1.12;box-shadow:0 18px 0 #650818,0 28px 45px rgba(255,36,71,.38);cursor:pointer;transition:left .22s ease,top .22s ease,transform .08s;touch-action:manipulation}
+#btn:active{transform:translateY(10px) scale(.97);box-shadow:0 8px 0 #650818,0 18px 35px rgba(255,36,71,.35)}
+#phrase{min-height:58px;max-width:620px;margin:14px auto 4px;font-size:22px;font-weight:800;line-height:1.3}
+#reset{border:0;border-radius:999px;padding:11px 18px;background:#fff;color:#20102c;font-weight:800;font-size:15px;cursor:pointer}
+.fly{position:fixed;font-size:34px;pointer-events:none;animation:fly 1.35s ease-out forwards;z-index:5}
+@keyframes fly{to{transform:translateY(-68vh) rotate(45deg);opacity:0}}
+.shake{animation:shake .32s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px) rotate(-1deg)}75%{transform:translateX(7px) rotate(1deg)}}
+#eyl-lang{position:absolute!important;top:8px!important;right:8px!important}
+@media(max-width:480px){h1{font-size:28px}#btn{width:138px;height:138px;font-size:19px}#arena{min-height:320px}}
+</style></head><body>
+<a class="back" href="../">← Все игры</a>
+<h1>🔴 Не нажимай<br>красную кнопку!</h1>
+<p class="sub">Серьёзно, Erik. Вообще не нажимай. 😉</p>
+<div class="stats"><span id="count">Нажатий: 0</span><span id="best">Рекорд: 0</span><span id="rank">Звание: Послушный</span></div>
+<div id="arena"><button id="btn" aria-label="Красная кнопка">НЕ<br>НАЖИМАТЬ!</button></div>
+<div id="phrase">Кнопка смотрит на тебя. Ты смотришь на кнопку.</div>
+<button id="reset">↺ Начать сначала</button>
+<script>
+const phrases=[
+"Эй! Я же сказала — не нажимать! 🤣",
+"Поздравляю. Ничего не случилось. Наверное. 👀",
+"Кнопка обиделась и убежала.",
+"Где-то заплакал один программист.",
+"Ещё раз — и я позову Линду! 🐶",
+"Система сообщает: Erik опять хулиганит.",
+"Ты только что нажал на ничего. Красиво.",
+"Кнопка требует отпуск и мандаринки. 🍊",
+"Осторожно! Уровень ржаки повышается.",
+"Юрка бы уже остановился. Наверное. 😂",
+"Кнопка написала жалобу президенту E.Y.L.",
+"Президент E.Y.L жалобу отклонил. Продолжай!",
+"Где-то включилась сирена. Шутка. Или нет.",
+"Ты разблокировал достижение: «А чё будет?»",
+"Кнопка притворяется мёртвой. Не верь ей.",
+"Мита смеётся и делает вид, что ругается. 💛",
+"Ещё чуть-чуть — и кнопка сама тебя нажмёт.",
+"Внимание! Обнаружен главный хулиган Днепра.",
+"Кнопка ушла в отпуск. Но недалеко.",
+"Финал близко. Наверное. Кнопка хитрая."
+];
+const ranks=[[0,"Послушный"],[1,"Любопытный"],[5,"Хулиган"],[10,"Главный хулиган"],[20,"Президент ржаки"],[35,"Легенда кнопки"],[50,"Кнопка сдалась"]];
+let n=+localStorage.getItem('redButtonCount')||0;
+let best=+localStorage.getItem('redButtonBest')||0;
+const btn=document.getElementById('btn'),arena=document.getElementById('arena'),phrase=document.getElementById('phrase');
+function rank(){let r=ranks[0][1];ranks.forEach(x=>{if(n>=x[0])r=x[1]});return r}
+function show(){document.getElementById('count').textContent='Нажатий: '+n;document.getElementById('best').textContent='Рекорд: '+best;document.getElementById('rank').textContent='Звание: '+rank()}
+function move(){const maxX=Math.max(0,arena.clientWidth-btn.offsetWidth-16),maxY=Math.max(0,arena.clientHeight-btn.offsetHeight-16);btn.style.left=(8+Math.random()*maxX)+'px';btn.style.top=(8+Math.random()*maxY)+'px'}
+function center(){btn.style.left=((arena.clientWidth-btn.offsetWidth)/2)+'px';btn.style.top=((arena.clientHeight-btn.offsetHeight)/2)+'px'}
+function sound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=sound.ctx||(sound.ctx=new C()),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(180+Math.random()*260,a.currentTime);o.frequency.exponentialRampToValueAtTime(520+Math.random()*420,a.currentTime+.16);g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.2);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.21)}catch(e){}}
+function confetti(){const icons=['🤣','😂','🎉','⭐','💛','🍊','👑'];for(let i=0;i<18;i++){const s=document.createElement('span');s.className='fly';s.textContent=icons[i%icons.length];s.style.left=(Math.random()*92)+'vw';s.style.top='88vh';s.style.animationDelay=(Math.random()*.25)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),1800)}}
+btn.onclick=function(){n++;best=Math.max(best,n);localStorage.setItem('redButtonCount',n);localStorage.setItem('redButtonBest',best);show();phrase.textContent=phrases[(n-1)%phrases.length];sound();if(navigator.vibrate)navigator.vibrate(n%10===0?[60,40,90]:45);arena.classList.remove('shake');void arena.offsetWidth;arena.classList.add('shake');if(n%10===0)confetti();move()};
+document.getElementById('reset').onclick=function(){n=0;localStorage.setItem('redButtonCount',0);show();phrase.textContent='Всё сначала. Кнопка снова доверяет тебе. Зря.';center()};
+show();center();addEventListener('resize',center);
+</script>
+<script src="../eyl-i18n2.js"></script>
+</body></html>

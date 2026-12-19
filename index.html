@@ -8,7 +8,7 @@
 <script>
 // Самообновление каталога: телефон Erik держал старую копию страницы
 // из кэша и не видел новые игры. Сверяемся с gversion.txt на сервере.
-var GAMES_VER = 64;
+var GAMES_VER = 70;
 fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
   var rv = parseInt(t, 10);
   if (rv && rv > GAMES_VER && sessionStorage.getItem("gamesUpd") !== String(rv)) {
@@ -134,6 +134,7 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
   .c-snow   { background:linear-gradient(150deg,#7ec3ff,#2b7de0 60%,#0a2c5e); }
   .c-gta    { background:linear-gradient(150deg,#ff7ac0,#7c3aed 55%,#14532d); }
   .c-poslat { background:linear-gradient(150deg,#ff2e88,#8e1414 55%,#1b1035); }
+  .c-redbutton { background:linear-gradient(150deg,#ff2447,#8e1025 55%,#17102c); }
   .c-duck   { background:linear-gradient(150deg,#63b3ed,#2b6cb0 55%,#2f7d32); }
   .c-race   { background:linear-gradient(150deg,#ff8a3d,#c81e5b 55%,#1d0b2e); }
   .c-stack  { background:linear-gradient(150deg,#8fb8d8,#2b4a6b 60%,#0a1a2e); }
@@ -170,7 +171,7 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
     <h1><span class="gold">E.Y.L</span> GAMES</h1>
     <p class="sub">Игровая империя президента <b>Erik Lebed</b> 🎮<br>Бесплатные игры прямо в браузере — без скачивания и регистрации.<br>Открыл — и играешь. Прогресс сохраняется в телефоне.</p>
     <div class="chips">
-      <span class="chip gold">👑 108 игр</span>
+      <span class="chip gold">👑 109 игр</span>
       <span class="chip" id="visitsChip">👀 Заходов: …</span>
       <span class="chip">🎄 С наступающим Новым годом!</span>
       <span class="chip">💸 Полностью бесплатно</span>
@@ -216,6 +217,18 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
         <h3>😡 Всех слать нахуй</h3>
         <p>Официальная игра Erik! Нажимай большую кнопку, когда все достали: злые смайлики летят, счётчик считает, а все идут нахуй.</p>
         <div class="meta">😡 Кнопка • 🤬 Злые смайлики • 🔢 Счётчик</div>
+        <div class="play">Играть →</div>
+      </div>
+    </a>
+    <a class="game" href="ne-nazhimay/?u=70">
+      <div class="cover c-redbutton">
+        <span class="tag">Шутка • красная кнопка</span><span class="new">НОВОЕ</span>
+        <span class="main">🔴</span>
+      </div>
+      <div class="gbody">
+        <h3>🔴 Не нажимай красную кнопку!</h3>
+        <p>Серьёзно, не нажимай. Кнопка будет убегать, жаловаться президенту E.Y.L, звать Линду и повышать уровень ржаки. А ты попробуй остановиться!</p>
+        <div class="meta">🔴 Убегающая кнопка • 🤣 Ржачные фразы • 🏆 Рекорд</div>
         <div class="play">Играть →</div>
       </div>
     </a>
