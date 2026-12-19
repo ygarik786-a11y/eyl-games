@@ -180,6 +180,8 @@
   body.dark .editor .photo-btn, body.dark .editor .photo-del { background: #23252c; border-color: #33363f; }
   body.dark .editor .photo-del { color: #9aa0ae; }
   body.dark .theme-btn { background: #23252c; border-color: #33363f; }
+  .visits-chip{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:999px;background:#eef6ff;color:#1663b8;font-weight:800;font-size:15px}
+  body.dark .visits-chip{background:#1d2b3a;color:#8fc7ff}
 </style>
 </head>
 <body>
@@ -199,6 +201,7 @@
       <p class="city">Днепр · соцсети и игры</p>
       <button class="cta" id="vcardBtn" type="button">Сохранить в контакты</button>
       <button class="share" id="shareBtn" type="button">Поделиться визиткой</button>
+      <div><span class="visits-chip" id="vizitkaVisits">👀 Заходов: …</span></div>
     </div>
 
     <div class="tiles" id="tiles"></div>
@@ -558,6 +561,30 @@
   });
 
   load();
+})();
+</script>
+<script>
+// Счётчик заходов визитки (Abacus): visits — заходы, guests — гости (первый заход с телефона/браузера), считает с 19.12.2026
+(function(){
+  var API="https://abacus.jasoncameron.dev/",NS="eyl-vizitka";
+  function fetchJSON(url){var c=new AbortController();var t=setTimeout(function(){c.abort();},6000);return fetch(url,{signal:c.signal}).then(function(r){clearTimeout(t);return r.json();}).catch(function(e){clearTimeout(t);throw e;});}
+  function getRetry(key,tries){return fetchJSON(API+"get/"+NS+"/"+key).catch(function(){return tries>1?getRetry(key,tries-1):Promise.reject(new Error("abacus"));});}
+  function hitOnce(key){return fetchJSON(API+"hit/"+NS+"/"+key).catch(function(){return getRetry(key,3);});}
+  var chip=document.getElementById("vizitkaVisits");
+  function show(v,p){if(chip)chip.textContent="👀 Заходов: "+v+(typeof p==="number"?" • 🦢 Гостей: "+p:"");}
+  try{var last=JSON.parse(localStorage.getItem("eylVizitkaCounts")||"null");if(last&&typeof last.v==="number")show(last.v,last.p);}catch(e){}
+  var vP=sessionStorage.getItem("eylVizitkaCounted")?getRetry("visits",3):hitOnce("visits");
+  sessionStorage.setItem("eylVizitkaCounted","1");
+  var pP;
+  if(localStorage.getItem("eylVizitkaGuest")){pP=getRetry("guests",3);}
+  else{pP=hitOnce("guests");localStorage.setItem("eylVizitkaGuest","1");}
+  Promise.all([vP,pP]).then(function(res){
+    if(res[0]&&typeof res[0].value==="number"){
+      var pv=(res[1]&&typeof res[1].value==="number")?res[1].value:undefined;
+      show(res[0].value,pv);
+      try{localStorage.setItem("eylVizitkaCounts",JSON.stringify({v:res[0].value,p:pv}));}catch(e){}
+    }
+  }).catch(function(){});
 })();
 </script>
 <script src="../eyl-i18n2.js"></script></body>
