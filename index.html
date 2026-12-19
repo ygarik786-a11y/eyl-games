@@ -8,7 +8,7 @@
 <script>
 // Самообновление каталога: телефон Erik держал старую копию страницы
 // из кэша и не видел новые игры. Сверяемся с gversion.txt на сервере.
-var GAMES_VER = 70;
+var GAMES_VER = 71;
 fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
   var rv = parseInt(t, 10);
   if (rv && rv > GAMES_VER && sessionStorage.getItem("gamesUpd") !== String(rv)) {
@@ -220,14 +220,14 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
         <div class="play">Играть →</div>
       </div>
     </a>
-    <a class="game" href="ne-nazhimay/?u=70">
+    <a class="game" href="ne-nazhimay/?u=71">
       <div class="cover c-redbutton">
         <span class="tag">Шутка • красная кнопка</span><span class="new">НОВОЕ</span>
         <span class="main">🔴</span>
       </div>
       <div class="gbody">
         <h3>🔴 Не нажимай красную кнопку!</h3>
-        <p>Серьёзно, не нажимай. Кнопка будет убегать, жаловаться президенту E.Y.L, звать Линду и повышать уровень ржаки. А ты попробуй остановиться!</p>
+        <p>Серьёзно, не нажимай. Кнопка будет убегать, жаловаться, прятаться и повышать уровень ржаки. А ты попробуй остановиться!</p>
         <div class="meta">🔴 Убегающая кнопка • 🤣 Ржачные фразы • 🏆 Рекорд</div>
         <div class="play">Играть →</div>
       </div>
