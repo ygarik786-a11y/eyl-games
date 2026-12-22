@@ -365,6 +365,7 @@ def profile(uid):
     else:
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
+    subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}">{ava(f,"pava")}<span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
         acts = '<a href="/settings">Редактировать страницу</a><a href="/friends">Мои подписчики</a><a href="/gifts">Мои подарки</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
@@ -380,12 +381,15 @@ def profile(uid):
     gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall()
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     body = f"""<div class="profile"><div>
-    <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
+    <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
+    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>
+    <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
+    <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
+    <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
+    <div class="card"><h2>Подарки</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#fff;border:1px solid #d3d9de;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
-    <div class="card"><h2>Подарки <span class="small">{len(gift_rows)}</span></h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#fff;border:1px solid #d3d9de;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div>
-    <p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div></div>
-    <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{fr}</div>
     <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
     </div><div>
     <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="display:inline-block;background:#2a5885;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
@@ -399,7 +403,7 @@ def profile(uid):
     {f'<div class="info-row"><b>Интересы:</b><span>{esc(p["interests"])}</span></div>' if p['interests'] else ''}
     {f'<div class="info-row"><b>О себе:</b><span>{esc(p["about"])}</span></div>' if p['about'] else ''}
     <p><a href="/settings">Показать подробную информацию</a></p></div>
-    {('<div class="card"><h2>'+str(len(photos))+' фотографий</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
+    {('<div class="card"><h2>'+str(len(photos))+' фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2><div class="grid">'+ph+'</div></div>') if ph else '<div class="card"><h2>0 фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2></div>'}
     <div class="card"><h2>{len(posts)} записей</h2></div>
     <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у Вас нового?" required></textarea>
     <button class="btn">Опубликовать</button></form></div>
