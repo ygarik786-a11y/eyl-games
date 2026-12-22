@@ -81,6 +81,10 @@ def login_required(f):
         return f(*a, **k)
     return w
 
+def gift_html(g, size=52):
+    if str(g).startswith("tg:"):
+        return f'<img src="/tgfile/{esc(str(g)[3:])}" style="width:{size}px;height:{size}px;object-fit:cover;border-radius:8px">'
+    return esc(g)
 def esc(s):
     return (str(s or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;"))
 
