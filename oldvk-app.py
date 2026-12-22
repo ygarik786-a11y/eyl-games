@@ -60,6 +60,10 @@ def init():
     except Exception:
         pass
     try:
+        d.execute("ALTER TABLE gift_catalog ADD COLUMN price INTEGER DEFAULT 5")
+    except Exception:
+        pass
+    try:
         d.execute("ALTER TABLE gifts ADD COLUMN anon INTEGER DEFAULT 0")
     except Exception:
         pass
@@ -476,17 +480,18 @@ def gift_send(uid):
     if not p: abort(404)
     if request.method == "POST":
         g = request.form.get("gift","💛")
-        if (u["coins"] or 0) < 5:
+        prow = db().execute("SELECT price FROM gift_catalog WHERE gift=?", (g,)).fetchone(); price = (prow["price"] if prow and prow["price"] is not None else 5)
+        if (u["coins"] or 0) < price:
             return page("Подарки", "<div class='card'><h1>Не хватает лебединок 🦢</h1><p>Подарок стоит 5 лебединок. Лебединки начисляет администратор.</p></div>")
         if g in GIFTS or db().execute("SELECT 1 FROM gift_catalog WHERE gift=?", (g,)).fetchone():
-            db().execute("UPDATE users SET coins=coins-5 WHERE id=?", (u["id"],))
+            db().execute("UPDATE users SET coins=coins-? WHERE id=?", (price, u["id"]))
             db().execute("INSERT INTO gifts(frm,dst,gift,created,anon) VALUES(?,?,?,?,?)", (u["id"],uid,g,int(time.time()),1 if request.form.get("anon") else 0)); db().commit()
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
     catalog_rows = db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall()
     catalog = [r["gift"] for r in catalog_rows] or GIFTS
     body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in catalog)
-    body += "</div><p class='small'>Подарок стоит 5 лебединок 🦢 Можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
+    body += "</div><p class='small'>Цены подарков в лебединках 🦢 Можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
 @app.route("/bookmarks")
@@ -803,7 +808,7 @@ def blacklist_remove(uid):
 def coins_rating():
     u = me()
     if (u["coins"] or 0) >= 10:
-        db().execute("UPDATE users SET coins=coins-50, rating=rating+100 WHERE id=?", (u["id"],)); db().commit()
+        db().execute("UPDATE users SET coins=coins-?0, rating=rating+100 WHERE id=?", (u["id"],)); db().commit()
     return redirect("/settings?tab=coins")
 
 @app.route("/settings/password", methods=["POST"])
@@ -884,7 +889,7 @@ def admin_panel():
     <input name="gift" placeholder="Эмодзи подарка, например 🦄" style="padding:6px">
     <input name="name" placeholder="Название подарка" style="padding:6px">
     <button class="wp-btn">Добавить подарок</button></form>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{esc(r["gift"])} <span style="font-size:13px">{esc(r["name"])}</span></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{gift_html(r["gift"],32)} <span style="font-size:13px">{esc(r["name"])}</span><form method="post" action="/admin/gifts/price/{r['id']}" style="display:flex;gap:4px;margin-top:4px"><input name="price" type="number" min="0" value="{r['price'] if r['price'] is not None else 5}" style="width:60px"><button class="wp-btn">Цена</button></form></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
     <table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
     </main></div></body></html>"""
     return html
@@ -948,6 +953,12 @@ def tgfile(fid):
     path = info["result"]["file_path"]
     data = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TG_BOT_TOKEN}/{path}", timeout=60).read()
     return Response(data, mimetype="application/octet-stream")
+
+@app.route("/admin/gifts/price/<int:gid>", methods=["POST"])
+def admin_gift_price(gid):
+    u=current_user()
+    if not u or not u["admin"]: return redirect("/")
+    db().execute("UPDATE gift_catalog SET price=? WHERE id=?", (max(0,int(request.form.get("price",5) or 5)),gid)); db().commit(); return redirect("/admin")
 
 @app.route("/admin/gifts/add", methods=["POST"])
 @login_required
