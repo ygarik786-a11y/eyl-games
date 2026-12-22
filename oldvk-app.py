@@ -37,6 +37,7 @@ def init():
     CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, descr TEXT, owner INTEGER, created INTEGER);
     CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
     CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
+    CREATE TABLE IF NOT EXISTS gift_catalog(id INTEGER PRIMARY KEY AUTOINCREMENT, gift TEXT, name TEXT);
     CREATE TABLE IF NOT EXISTS blacklist(owner INTEGER, blocked INTEGER, PRIMARY KEY(owner,blocked));
     CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, frm INTEGER, dst INTEGER, gift TEXT, created INTEGER);
     """)
@@ -58,6 +59,9 @@ def init():
         d.execute("ALTER TABLE gifts ADD COLUMN anon INTEGER DEFAULT 0")
     except Exception:
         pass
+    if d.execute("SELECT COUNT(*) FROM gift_catalog").fetchone()[0] == 0:
+        for g in ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","💎","👑","🚗","🎸","⚽","🌻"]:
+            d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (g,g))
     d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
@@ -462,11 +466,12 @@ def gift_send(uid):
     if not p: abort(404)
     if request.method == "POST":
         g = request.form.get("gift","💛")
-        if g in GIFTS:
+        if g in GIFTS or db().execute("SELECT 1 FROM gift_catalog WHERE gift=?", (g,)).fetchone():
             db().execute("INSERT INTO gifts(frm,dst,gift,created,anon) VALUES(?,?,?,?,?)", (u["id"],uid,g,int(time.time()),1 if request.form.get("anon") else 0)); db().commit()
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
-    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in GIFTS)
+    catalog = [r["gift"] for r in db().execute("SELECT gift FROM gift_catalog ORDER BY id").fetchall()] or GIFTS
+    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in catalog)
     body += "</div><p class='small'>Подарок можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
@@ -837,6 +842,12 @@ def admin_panel():
     <div class="wp-tools"><select><option>Групповые действия</option><option>Удалить</option></select><button class="wp-btn">Применить</button>
     <select><option>Изменить роль на…</option><option>Администратор</option><option>Пользователь</option></select><button class="wp-btn">Изменить</button>
     <span style="margin-left:auto">{len(users)} элемент(ов)</span></div>
+    <h2>🎁 Подарки</h2>
+    <form method="post" action="/admin/gifts/add" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <input name="gift" placeholder="Эмодзи подарка, например 🦄" style="padding:6px">
+    <input name="name" placeholder="Название подарка" style="padding:6px">
+    <button class="wp-btn">Добавить подарок</button></form>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:8px 12px;font-size:24px">{esc(r["gift"])} <span style="font-size:13px">{esc(r["name"])}</span></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
     <table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
     </main></div></body></html>"""
     return html
@@ -857,6 +868,13 @@ def admin_verified(uid):
         return redirect("/admin")
     db().execute("UPDATE users SET verified=1-verified WHERE id=?", (uid,))
     db().commit()
+    return redirect("/admin")
+
+@app.route("/admin/gifts/add", methods=["POST"])
+@login_required
+def admin_gifts_add():
+    if me()["admin"] and request.form.get("gift"):
+        db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (request.form["gift"].strip(), request.form.get("name","").strip() or request.form["gift"].strip())); db().commit()
     return redirect("/admin")
 
 @app.route("/admin/coins/<int:uid>", methods=["POST"])
