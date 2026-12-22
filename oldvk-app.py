@@ -41,6 +41,9 @@ def init():
     d.commit(); d.close()
 init()
 
+def current_user():
+    return me()
+
 def me():
     uid = session.get("uid")
     if not uid: return None
@@ -152,7 +155,13 @@ aside.menu{display:none}
 @media(max-width:640px){.dl{grid-template-columns:1fr}.dl-left{border-right:0;border-bottom:1px solid #e7e8ec}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
 @media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
-.profile{grid-template-columns:1fr}.bigava{width:100%;height:300px}.search{display:none}.topnav a.hide{display:none}}
+.profile{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
+.pava{width:100%;border-radius:2px;display:block}
+.pact a,.pact button{display:block;width:100%;text-align:left;background:#e5ebf1;color:#2a5885;border:0;border-radius:2px;padding:7px 10px;margin-top:6px;cursor:pointer;font-family:Tahoma;font-size:12.5px;box-sizing:border-box}
+.pact a:hover{background:#dfe6ee;text-decoration:none}
+.info-row{display:flex;gap:10px;padding:5px 0;border-bottom:1px dotted #d3d9de}
+.info-row b{width:170px;color:#818c99;font-weight:normal;flex:none}
+@media(max-width:640px){.profile{grid-template-columns:1fr}.bigava{width:100%;height:300px}.search{display:none}.topnav a.hide{display:none}}
 """
 
 def page(title, body):
@@ -176,10 +185,22 @@ def page(title, body):
     else:
         side = ''
         top = '<a href="/login">войти</a>'
+    if u:
+        if u["admin"]:
+            side = side.replace('<a href="/settings">Настройки</a>', '<a href="/settings">Настройки</a><a href="/admin">Админка</a>')
+        drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
+        <div class="duser"><img src="{esc(u['avatar'] or '/static/swan.jpg')}"><b>{esc(u['name'])}</b></div>
+        <a href="/news">Новости</a><a href="/messages">Ответы</a><a href="/messages">Сообщения</a>
+        <a href="/friends">Друзья</a><a href="/groups">Группы</a><a href="/photos">Фотографии</a>
+        <a href="/videos">Видеозаписи</a><a href="/audios">Аудиозаписи</a>
+        <a href="/bookmarks">Закладки</a><a href="/people">Поиск</a><a href="/settings">Настройки</a>
+        {('<a href="/admin">Админка</a>' if u['admin'] else '')}<a href="/logout">Выйти</a>'''
+    else:
+        drawer = '<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div><a href="/">Вход</a><a href="/register">Регистрация</a>'
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | Влебедине</title>
 <style>{CSS}</style></head><body>
-<header class="header"><div class="header-in"><a class="logo" href="/"><b>В</b>лебедине</a>
+<header class="header"><div class="header-in"><button class="burger" onclick="document.querySelector('.drawer').classList.add('open');document.querySelector('.doverlay').classList.add('open')">☰</button><a class="logo" href="/"><b>В</b>лебедине</a>
 <form class="search" action="/people"><input name="q" placeholder="Поиск"></form>
 <nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">🦉<br>сова</button></nav></div></header>
 <div class="doverlay" onclick="document.querySelector('.drawer').classList.remove('open');this.classList.remove('open')"></div>
@@ -298,12 +319,28 @@ def profile(uid):
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
-    body = f"""<div class="profile"><div><div class="card">{ava(p,"bigava")}
-    <p>{act}</p></div><div class="card"><h2>Друзья</h2>{fr}</div></div>
-    <div><div class="card"><h1>{esc(p['name'])} {'<span class="badge">Основатель</span>' if p['admin'] else ''}</h1>
-    <p>{esc(p['status'])}</p><p class="small">{esc(p['city'])} {esc(p['relation'])}</p>
-    <p class="small">@{esc(p['username'])} · в сети с {when(p['created'])}</p></div>
+    if u["id"] == uid:
+        acts = '<a href="/settings">Редактировать страницу</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
+    else:
+        acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
+        if rel and rel["status"] == "ok":
+            acts += '<span class="small">У вас в друзьях</span>'
+        elif rel:
+            acts += '<span class="small">Заявка отправлена</span>'
+        else:
+            acts += f'<form method="post" action="/friend/{uid}"><button>Добавить в друзья</button></form>'
+        acts += '<a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
+    body = f"""<div class="profile"><div>
+    <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
+    <div class="card"><h2>Друзья</h2>{fr}</div>
     {('<div class="card"><h2>Фотографии</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
+    </div><div>
+    <div class="card"><h1>{esc(p['name'])} {'<span class="badge">Администратор</span>' if p['admin'] else ''}</h1>
+    <p>{esc(p['status'])}</p>
+    <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
+    <div class="info-row"><b>Семейное положение:</b><span>{esc(p['relation']) or '—'}</span></div>
+    <div class="info-row"><b>Влебедине:</b><span>с {when(p['created'])}</span></div>
+    <div class="info-row"><b>Интересы:</b><span>{esc(p['status']) or '—'}</span></div></div>
     <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у вас нового?" required></textarea>
     <button class="btn">Опубликовать</button></form></div>
     {''.join(post_html(x) for x in posts) or '<div class="card">На стене пока пусто</div>'}</div></div>"""
@@ -557,7 +594,7 @@ def admin_panel():
         <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div>"""
     body = f"""<div class="card"><h1>Админка Влебедине</h1><p>Людей: <b>{len(users)}</b> · Постов: <b>{posts}</b> · Групп: <b>{groups}</b></p></div>
     <div class="card"><h2>Люди</h2>{rows or '<p>Пока никого нет.</p>'}</div>"""
-    return page("Админка", body, u)
+    return page("Админка", body)
 
 @app.route("/admin/toggle/<int:uid>", methods=["POST"])
 def admin_toggle(uid):
@@ -573,7 +610,7 @@ def admin_delete(uid):
     u = current_user()
     if not u or not u["admin"] or uid == u["id"]:
         return redirect("/admin")
-    for table, col in [("posts","author"),("comments","author"),("messages","sender"),("messages","recipient"),("friends","a"),("friends","b"),("photos","owner"),("audios","owner"),("videos","owner")]:
+    for table, col in [("posts","author"),("comments","author"),("messages","frm"),("messages","dst"),("friends","a"),("friends","b"),("photos","user"),("media","user"),("likes","user"),("bookmarks","user")]:
         try:
             db().execute(f"DELETE FROM {table} WHERE {col}=?", (uid,))
         except Exception:
