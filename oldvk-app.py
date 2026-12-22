@@ -164,7 +164,11 @@ aside.menu{display:none}
 .msg.mine{background:#f0f4f8}
 .side a{padding:5px 8px;border-radius:2px}
 .side a:hover{background:#e5ebf1;text-decoration:none}
-@media(max-width:640px){.dl{grid-template-columns:1fr}.dl-left{border-right:0;border-bottom:1px solid #e7e8ec}}
+.dl input,.dl select{height:30px;padding:4px 8px;margin:3px 0 8px;font-size:12.5px;box-sizing:border-box}
+.dl-main p{margin:6px 0;font-size:12.5px;line-height:1.45}
+.dl-reg{max-width:270px}
+.dl-left .btn{padding:7px 10px;font-size:12.5px}
+@media(max-width:640px){.dl{grid-template-columns:118px 1fr}.dl-left{padding:10px 8px}.dl-main{padding:12px 10px}.dl-main h1{font-size:15px}.dl-reg{max-width:230px}.dl-foot{font-size:10px;gap:12px}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
 @media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
 .profile{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
