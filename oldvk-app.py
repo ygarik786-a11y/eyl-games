@@ -368,7 +368,7 @@ def profile(uid):
     subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="/static/uploads_oldvk/{esc(f["avatar"])}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
-        acts = '<a href="/videos">♪ Видео для TikTok</a>'
+        acts = ''
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
