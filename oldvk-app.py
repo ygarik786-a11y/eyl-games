@@ -688,7 +688,7 @@ def settings():
         return redirect(f"/id{u['id']}")
     others = db().execute("SELECT id,name FROM users WHERE id<>? ORDER BY id", (u["id"],)).fetchall()
     partner_opts = '<option value="0">— никого —</option>' + "".join(f'<option value="{x["id"]}" {"selected" if u["relation_partner"]==x["id"] else ""}>{esc(x["name"])}</option>' for x in others)
-    body = f"""<div class="card"><p><b style="background:#e8edf2;padding:6px 12px">Настройки</b> &nbsp; Приватность &nbsp; Безопасность &nbsp; Чёрный список &nbsp; Монеты E.Y.L</p>
+    body = f"""<div class="card"><p><b style="background:#e8edf2;padding:6px 12px">Настройки</b> &nbsp; Приватность &nbsp; Безопасность &nbsp; Чёрный список &nbsp; Лебединки</p>
     <h2>Изменить пароль</h2><form method="post" action="/settings/password">
     <label>Старый пароль:</label><input type="password" name="old" required>
     <label>Новый пароль:</label><input type="password" name="new" required>
@@ -724,7 +724,7 @@ def settings():
     <label style="display:block"><input type="radio" name="theme" style="width:auto" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark')"> Тёмная</label>
     <label style="display:block"><input type="radio" name="theme" style="width:auto"> Как в системе</label></p><p class="small">«Как в системе» — светлая или тёмная, как настроено на устройстве.</p>
     <h2>Письма</h2><label style="display:block"><input type="checkbox" checked style="width:auto"> Присылать редкие письма-напоминания, если я давно не заходил(а)</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
-    <hr><h2>Монеты E.Y.L</h2><p>🪙 У Вас <b>{u['coins'] or 0}</b> монет E.Y.L</p><p class="small">Монеты дарит администратор за активность.</p>
+    <hr><h2>Лебединки</h2><p>🪙 У Вас <b>{u['coins'] or 0}</b> лебединок</p><p class="small">Монеты дарит администратор за активность.</p>
     <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div>"""
     return page("Настройки", body)
 
