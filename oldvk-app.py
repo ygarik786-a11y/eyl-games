@@ -380,6 +380,9 @@ def profile(uid):
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
+    <div class="card"><h2>Подарки</h2><div style="font-size:34px;letter-spacing:8px">🍦🎈🍊🎉</div><p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden"><div style="background:#f5c542;height:18px;width:{min(100,20+len(friends)*20+len(photos)*10)}%;color:#000;font-size:11px;text-align:center">{20+len(friends)*20+len(photos)*10}%</div></div></div>
+    <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{fr}</div>
+    <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
     </div><div>
     <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="display:inline-block;background:#2a5885;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
     <p class="small">{esc(p['status']) or 'изменить статус'}</p>
@@ -445,11 +448,36 @@ def news():
 @app.route("/people")
 @login_required
 def people():
-    q = request.args.get("q","").strip()
-    rows = db().execute("SELECT * FROM users WHERE name LIKE ? OR username LIKE ? ORDER BY id", (f"%{q}%",f"%{q}%")).fetchall()
-    body = "<div class='card'><h1>Люди</h1><form><input name='q' value='"+esc(q)+"' placeholder='Поиск людей'><button class='btn'>Найти</button></form>"
-    body += "".join(f'<div class="person">{ava(u)}<div><a href="/id{u["id"]}"><b>{esc(u["name"])}</b></a><div class="small">@{esc(u["username"])} {esc(u["city"])}</div></div></div>' for u in rows)
-    return page("Люди", body + "</div>")
+    u = me(); q = request.args.get("q","").strip(); sex = request.args.get("sex",""); relf = request.args.get("relation",""); photo = request.args.get("photo","")
+    rows = db().execute("SELECT * FROM users ORDER BY id").fetchall()
+    out = []
+    for x in rows:
+        if q and q.lower() not in (x["name"]+" "+x["username"]+" "+(x["city"] or "")).lower(): continue
+        if sex and (x["sex"] or "") != sex: continue
+        if relf and relf.lower() not in (x["relation"] or "").lower(): continue
+        if photo and not x["avatar"]: continue
+        rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", (u["id"],x["id"],x["id"],u["id"])).fetchone()
+        if x["id"] == u["id"]: btn = ""
+        elif rel and rel["status"] == "ok": btn = '<span class="small">✓ У Вас в друзьях</span>'
+        elif rel and rel["a"] == x["id"]: btn = f'<form method="post" action="/friend/accept/{x["id"]}"><button class="btn light">Принять заявку</button></form>'
+        elif rel: btn = '<span class="small">Заявка отправлена</span>'
+        else: btn = f'<form method="post" action="/friend/{x["id"]}"><button class="btn light">Добавить в друзья</button></form>'
+        msg = f'<br><a href="/messages/{x["id"]}">Написать сообщение</a>' if x["id"] != u["id"] else ""
+        out.append(f'<div class="person">{ava(x)}<div style="flex:1"><a href="/id{x["id"]}"><b>{esc(x["name"])}</b></a> <span class="small">Online</span><div class="small">{esc(x["city"] or "")}</div></div><div>{btn}{msg}</div></div>')
+    body = f"""<div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start"><div class="card"><h1>Люди</h1>
+    <form style="display:flex;gap:8px"><input name="q" value="{esc(q)}" placeholder="Начните вводить любое имя, название или слово" style="flex:1"><button class="btn">Поиск</button></form>
+    <p><b>Люди</b> &nbsp; <a href="/news">Новости</a> &nbsp; <a href="/groups">Сообщества</a> &nbsp; <a href="/audios">Аудиозаписи</a> &nbsp; <a href="/videos">Видеозаписи</a></p>
+    <h2>Рекомендации</h2>{''.join(out) or '<p class="small">Никого не нашлось</p>'}</div>
+    <div class="card"><h2>Фильтры</h2><form>
+    <label>Регион</label><input name="q" value="{esc(q)}" placeholder="Выбор страны / города">
+    <label>Пол</label><label><input type="radio" name="sex" value="Женский" {'checked' if sex=='Женский' else ''} style="width:auto"> Женский</label><br>
+    <label><input type="radio" name="sex" value="Мужской" {'checked' if sex=='Мужской' else ''} style="width:auto"> Мужской</label><br>
+    <label><input type="radio" name="sex" value="" {'checked' if not sex else ''} style="width:auto"> Любой</label>
+    <label>Семейное положение</label><select name="relation"><option value="">Выбор статуса</option><option {'selected' if relf=='Замужем' else ''}>Замужем</option><option {'selected' if relf=='Женат' else ''}>Женат</option><option {'selected' if relf=='В активном поиске' else ''}>В активном поиске</option></select>
+    <label><input type="checkbox" name="photo" value="1" {'checked' if photo else ''} style="width:auto"> с фотографией</label><br>
+    <label><input type="checkbox" checked style="width:auto"> сейчас на сайте</label>
+    <button class="btn" style="width:100%;margin-top:10px">Показать</button></form></div></div>"""
+    return page("Люди", body)
 
 @app.route("/friend/<int:uid>", methods=["POST"])
 @login_required
@@ -644,8 +672,39 @@ def settings():
     <label>Место работы</label><input name="work" value="{esc(u['work'])}">
     <label>Языки</label><input name="langs" value="{esc(u['langs'])}" placeholder="Русский, Українська">
     <label>Фотография профиля</label><input type="file" name="avatar" accept="image/*">
-    <button class="btn">Сохранить</button></form></div>"""
+    <button class="btn">Сохранить</button></form>
+    <hr><h2>Изменить пароль</h2><form method="post" action="/settings/password">
+    <label>Старый пароль</label><input type="password" name="old" required>
+    <label>Новый пароль</label><input type="password" name="new" required>
+    <label>Повторите пароль</label><input type="password" name="new2" required>
+    <button class="btn light">Изменить пароль</button></form>
+    <hr><h2>Адрес Вашей страницы</h2><p class="small">Адрес страницы: eriksocial.alwaysdata.net/id{u['id']}</p>
+    <hr><h2>Отображение пунктов меню</h2>
+    <label><input type="checkbox" checked style="width:auto"> Мои Друзья</label><br><label><input type="checkbox" checked style="width:auto"> Мои Фотографии</label><br>
+    <label><input type="checkbox" checked style="width:auto"> Мои Видеозаписи</label><br><label><input type="checkbox" checked style="width:auto"> Мои Аудиозаписи</label><br>
+    <label><input type="checkbox" checked style="width:auto"> Мои Сообщения</label><br><label><input type="checkbox" checked style="width:auto"> Мои Группы</label><br>
+    <label><input type="checkbox" checked style="width:auto"> Мои Новости</label><br><label><input type="checkbox" checked style="width:auto"> Мои Закладки</label>
+    <hr><h2>Региональные настройки</h2><label>Часовой пояс</label><select><option>Europe/Kiev</option><option>GMT+3</option></select>
+    <label>Язык</label><p>Русский · Українська · English</p>
+    <label>Тема оформления</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
+    <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div>"""
     return page("Настройки", body)
+
+@app.route("/settings/password", methods=["POST"])
+@login_required
+def settings_password():
+    u = me()
+    if check_password_hash(u["pass"], request.form.get("old","")) and request.form.get("new") and request.form.get("new") == request.form.get("new2"):
+        db().execute("UPDATE users SET pass=? WHERE id=?", (generate_password_hash(request.form["new"]), u["id"])); db().commit()
+    return redirect("/settings")
+
+@app.route("/settings/delete", methods=["POST"])
+@login_required
+def settings_delete():
+    u = me()
+    if not u["admin"]:
+        db().execute("DELETE FROM users WHERE id=?", (u["id"],)); db().commit(); session.clear()
+    return redirect("/")
 
 @app.route("/static/uploads_oldvk/<path:name>")
 def uploaded(name):
