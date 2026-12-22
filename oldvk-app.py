@@ -220,7 +220,7 @@ def page(title, body):
         top = '<a href="/login">войти</a>'
     if u:
         if u["admin"]:
-            side = side.replace('<a href="/settings">Настройки</a>', '<a href="/settings">Настройки</a><a href="/admin">Админка</a>')
+            side = side.replace('<a href="/logout">Выйти</a>', '<a href="/admin">Админка</a><a href="/logout">Выйти</a>')
         drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
         <div class="duser"><img src="{esc(u['avatar'] or '/static/swan.jpg')}"><b>{esc(u['name'])}</b></div>
         <a href="/news">Новости</a><a href="/messages">Ответы</a><a href="/messages">Сообщения</a>
