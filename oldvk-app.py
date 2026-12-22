@@ -37,6 +37,7 @@ def init():
     CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, descr TEXT, owner INTEGER, created INTEGER);
     CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
     CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
+    CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, frm INTEGER, dst INTEGER, gift TEXT, created INTEGER);
     """)
     for col in ("birthday","work","langs","birthday_vis","interests","about"):
         try:
@@ -366,7 +367,7 @@ def profile(uid):
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
-        acts = '<a href="/settings">Редактировать страницу</a><a href="/friends">Мои подписчики</a><a href="/bookmarks">Мои подарки</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
+        acts = '<a href="/settings">Редактировать страницу</a><a href="/friends">Мои подписчики</a><a href="/gifts">Мои подарки</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
@@ -375,12 +376,15 @@ def profile(uid):
             acts += '<span class="small">Заявка отправлена</span>'
         else:
             acts += f'<form method="post" action="/friend/{uid}"><button>Добавить в друзья</button></form>'
-        acts += '<a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
+        acts += f'<a href="/gifts/{uid}">Отправить подарок</a><a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
+    gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall()
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
-    <div class="card"><h2>Подарки</h2><div style="font-size:34px;letter-spacing:8px">🍦🎈🍊🎉</div><p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%;color:#000;font-size:11px;text-align:center">{p['rating'] or 0}%</div></div></div>
+    <div class="card"><h2>Подарки <span class="small">{len(gift_rows)}</span></h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#fff;border:1px solid #d3d9de;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div>
+    <p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{fr}</div>
     <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
     </div><div>
@@ -432,6 +436,30 @@ def comment(pid):
 def bookmark(pid):
     db().execute("INSERT OR IGNORE INTO bookmarks(user,post) VALUES(?,?)", (me()["id"],pid)); db().commit()
     return redirect(request.referrer or "/bookmarks")
+
+GIFTS = ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","💎","👑","🚗","🎸","⚽","🌻"]
+@app.route("/gifts")
+@login_required
+def gifts_page():
+    u = me()
+    rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC", (u["id"],)).fetchall()
+    body = "<div class='card'><h1>Мои подарки</h1>" + ("".join(f'<div class="person"><div style="font-size:44px">{esc(g["gift"])}</div><div>От <a href="/id{g["frm"]}"><b>{esc(g["sender"])}</b></a><div class="small">{when(g["created"])}</div></div></div>' for g in rows) or '<p class="small">Пока подарков нет</p>') + "</div>"
+    return page("Подарки", body)
+
+@app.route("/gifts/<int:uid>", methods=["GET","POST"])
+@login_required
+def gift_send(uid):
+    u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not p: abort(404)
+    if request.method == "POST":
+        g = request.form.get("gift","💛")
+        if g in GIFTS:
+            db().execute("INSERT INTO gifts(frm,dst,gift,created) VALUES(?,?,?,?)", (u["id"],uid,g,int(time.time()))); db().commit()
+        return redirect(f"/id{uid}")
+    body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
+    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:#fff;border:1px solid #d3d9de;border-radius:6px;cursor:pointer">{g}</button></form>' for g in GIFTS)
+    body += "</div></div>"
+    return page("Подарки", body)
 
 @app.route("/bookmarks")
 @login_required
