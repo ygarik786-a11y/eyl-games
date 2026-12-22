@@ -723,6 +723,9 @@ def settings():
         <h3>Возможности лебединок</h3><p><b>Рейтинг</b><br>Поднимите свой рейтинг на сайте</p>
         <form method="post" action="/coins/rating"><button class="btn">Поднять рейтинг на 100% за 10 лебединок</button></form>
         <p><b>Подарки</b><br>Отправляйте подарки друзьям</p><p><a href="/people">Выбрать друга и отправить подарок</a></p><hr>"""
+    if tab:
+        tabs = '<p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="padding:6px 12px">Настройки</a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>'
+        return page("Настройки", f'<div class="card">{tabs}{tab_html}</div>')
     body = f"""<div class="card"><p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="background:#e8edf2;padding:6px 12px"><b>Настройки</b></a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>
     {tab_html}
     <h2>Изменить пароль</h2><form method="post" action="/settings/password">
