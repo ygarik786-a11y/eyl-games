@@ -502,12 +502,12 @@ def people():
     <h2>Рекомендации</h2>{''.join(out) or '<p class="small">Никого не нашлось</p>'}</div>
     <div class="card"><h2>Фильтры</h2><form>
     <label>Регион</label><input name="q" value="{esc(q)}" placeholder="Выбор страны / города">
-    <label>Пол</label><label><input type="radio" name="sex" value="Женский" {'checked' if sex=='Женский' else ''} style="width:auto"> Женский</label><br>
-    <label><input type="radio" name="sex" value="Мужской" {'checked' if sex=='Мужской' else ''} style="width:auto"> Мужской</label><br>
-    <label><input type="radio" name="sex" value="" {'checked' if not sex else ''} style="width:auto"> Любой</label>
+    <label>Пол</label><label style="display:block;margin:4px 0"><input type="radio" name="sex" value="Женский" {'checked' if sex=='Женский' else ''} style="width:auto"> Женский</label><br>
+    <label style="display:block;margin:4px 0"><input type="radio" name="sex" value="Мужской" {'checked' if sex=='Мужской' else ''} style="width:auto"> Мужской</label><br>
+    <label style="display:block;margin:4px 0"><input type="radio" name="sex" value="" {'checked' if not sex else ''} style="width:auto"> Любой</label>
     <label>Семейное положение</label><select name="relation"><option value="">Выбор статуса</option><option {'selected' if relf=='Замужем' else ''}>Замужем</option><option {'selected' if relf=='Женат' else ''}>Женат</option><option {'selected' if relf=='В активном поиске' else ''}>В активном поиске</option></select>
-    <label><input type="checkbox" name="photo" value="1" {'checked' if photo else ''} style="width:auto"> с фотографией</label><br>
-    <label><input type="checkbox" checked style="width:auto"> сейчас на сайте</label>
+    <label style="display:block;margin:4px 0"><input type="checkbox" name="photo" value="1" {'checked' if photo else ''} style="width:auto"> с фотографией</label><br>
+    <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> сейчас на сайте</label>
     <button class="btn" style="width:100%;margin-top:10px">Показать</button></form></div></div>"""
     return page("Люди", body)
 
@@ -712,10 +712,10 @@ def settings():
     <button class="btn light">Изменить пароль</button></form>
     <hr><h2>Адрес Вашей страницы</h2><p class="small">Адрес страницы: eriksocial.alwaysdata.net/id{u['id']}</p>
     <hr><h2>Отображение пунктов меню</h2>
-    <label><input type="checkbox" checked style="width:auto"> Мои Друзья</label><br><label><input type="checkbox" checked style="width:auto"> Мои Фотографии</label><br>
-    <label><input type="checkbox" checked style="width:auto"> Мои Видеозаписи</label><br><label><input type="checkbox" checked style="width:auto"> Мои Аудиозаписи</label><br>
-    <label><input type="checkbox" checked style="width:auto"> Мои Сообщения</label><br><label><input type="checkbox" checked style="width:auto"> Мои Группы</label><br>
-    <label><input type="checkbox" checked style="width:auto"> Мои Новости</label><br><label><input type="checkbox" checked style="width:auto"> Мои Закладки</label>
+    <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Друзья</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Фотографии</label><br>
+    <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Видеозаписи</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Аудиозаписи</label><br>
+    <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Сообщения</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Группы</label><br>
+    <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Новости</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Закладки</label>
     <hr><h2>Региональные настройки</h2><label>Часовой пояс</label><select><option>Europe/Kiev</option><option>GMT+3</option></select>
     <label>Язык</label><p>Русский · Українська · English</p>
     <label>Тема оформления</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
