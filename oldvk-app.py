@@ -70,6 +70,13 @@ def init():
     if d.execute("SELECT COUNT(*) FROM gift_catalog").fetchone()[0] == 0:
         for g in ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","💎","👑","🚗","🎸","⚽","🌻"]:
             d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (g,g))
+    d.execute("CREATE TABLE IF NOT EXISTS migrated(name TEXT PRIMARY KEY)")
+    if not d.execute("SELECT 1 FROM migrated WHERE name='giftphotos1'").fetchone():
+        for r in d.execute("SELECT * FROM photos WHERE file LIKE 'tg:%'").fetchall():
+            if not d.execute("SELECT 1 FROM gift_catalog WHERE gift=?", (r["file"],)).fetchone():
+                d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (r["file"], "Подарок"))
+            d.execute("DELETE FROM photos WHERE id=?", (r["id"],))
+        d.execute("INSERT INTO migrated(name) VALUES('giftphotos1')")
     d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
@@ -396,7 +403,7 @@ def profile(uid):
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
     subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="/static/uploads_oldvk/{esc(f["avatar"])}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
-    ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
+    ph = "".join(f'<img src="{("/tgfile/"+esc(x["file"][3:])) if str(x["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
         acts = ''
     else:
@@ -615,7 +622,7 @@ def photos():
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
     body = """<div class="card"><h1>Мои Фотографии</h1><p class="small">Фотографии загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div><div class="grid">"""
-    body += "".join(f'<div class="card"><img src="/static/uploads_oldvk/{esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
+    body += "".join(f'<div class="card"><img src="{("/tgfile/"+esc(r["file"][3:])) if str(r["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
 @app.route("/photos/<int:pid>/avatar", methods=["POST"])
