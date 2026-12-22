@@ -423,7 +423,7 @@ def profile(uid):
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
-    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>
+    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#222;font-weight:bold;padding:12px;border-radius:10px">🎁 Подарок себе ✨</a></p>') if u["id"]==uid else ""}
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
