@@ -195,6 +195,14 @@ body.dark .pact a,body.dark .pact button{background:#2b2b2e!important;color:#dbe
 .side a{display:block!important;padding:4px 6px!important;color:#2a5885!important;font-size:12.5px!important}
 body.dark .side a{color:#dbe7f2!important}
 @media(max-width:640px){.profile{grid-template-columns:1fr!important}.pava{max-width:100%!important}}
+
+.topbar{background:#4c75a3!important;color:#ffffff!important}
+.topbar a,.topnav a,.logo{color:#ffffff!important;font-weight:bold!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.topnav a{opacity:1!important}
+.search input{background:#ffffff!important;color:#111111!important;border:0!important}
+.search input::placeholder{color:#45688e!important}
+body.dark .topbar{background:#000000!important;color:#ffffff!important;border-bottom:2px solid #4c75a3}
+body.dark .topbar a,body.dark .topnav a,body.dark .logo{color:#ffffff!important}
 """
 
 def page(title, body):
