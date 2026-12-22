@@ -245,21 +245,21 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/online">Сейчас онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/online">Сейчас онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">🚪 Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
         top = '<a href="/login">войти</a>'
     if u:
         if u["admin"]:
-            side = side.replace('<a href="/logout">Выйти</a>', '<a href="/admin">Админка</a><a href="/logout">Выйти</a>')
+            side = side.replace('<a href="/logout">🚪 Выйти</a>', '<a href="/admin">🛠️ Админка</a><a href="/logout">🚪 Выйти</a>')
         drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
-        <div class="duser"><img src="{esc(u['avatar'] or '/static/swan.jpg')}"><b>{esc(u['name'])}</b></div>
-        <a href="/news">Новости</a><a href="/messages">Ответы</a><a href="/messages">Сообщения</a>
-        <a href="/friends">Друзья</a><a href="/groups">Группы</a><a href="/photos">Фотографии</a>
-        <a href="/videos">Видеозаписи</a><a href="/audios">Аудиозаписи</a>
-        <a href="/bookmarks">Закладки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Журнал</a><a href="/people">Поиск</a><a href="/settings">Настройки</a>
-        {('<a href="/admin">Админка</a>' if u['admin'] else '')}<a href="/logout">Выйти</a>'''
+        <div class="duser"><img src="{('/static/uploads_oldvk/'+esc(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></div>
+        <a href="/news">📰 Новости</a><a href="/messages">💬 Ответы</a><a href="/messages">✉️ Сообщения</a>
+        <a href="/friends">👤 Друзья</a><a href="/groups">👥 Группы</a><a href="/photos">📷 Фотографии</a>
+        <a href="/videos">🎬 Видеозаписи</a><a href="/audios">🎵 Аудиозаписи</a>
+        <a href="/bookmarks">⭐ Закладки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">🎮 Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">📰 Журнал</a><a href="/people">🔍 Поиск</a><a href="/settings">⚙️ Настройки</a>
+        {('<a href="/admin">🛠️ Админка</a>' if u['admin'] else '')}<a href="/logout">🚪 Выйти</a>'''
     else:
         drawer = '<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div><a href="/">Вход</a><a href="/register">Регистрация</a>'
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
@@ -519,7 +519,7 @@ def people():
         out.append(f'<div class="person">{ava(x)}<div style="flex:1"><a href="/id{x["id"]}"><b>{esc(x["name"])}</b></a> <span class="small">Online</span><div class="small">{esc(x["city"] or "")}</div></div><div>{btn}{msg}</div></div>')
     body = f"""<div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start"><div class="card"><h1>Люди</h1>
     <form style="display:flex;gap:8px"><input name="q" value="{esc(q)}" placeholder="Начните вводить любое имя, название или слово" style="flex:1"><button class="btn">Поиск</button></form>
-    <p><b>Люди</b> &nbsp; <a href="/news">Новости</a> &nbsp; <a href="/groups">Сообщества</a> &nbsp; <a href="/audios">Аудиозаписи</a> &nbsp; <a href="/videos">Видеозаписи</a></p>
+    <p><b>Люди</b> &nbsp; <a href="/news">📰 Новости</a> &nbsp; <a href="/groups">Сообщества</a> &nbsp; <a href="/audios">🎵 Аудиозаписи</a> &nbsp; <a href="/videos">🎬 Видеозаписи</a></p>
     <h2>Рекомендации</h2>{''.join(out) or '<p class="small">Никого не нашлось</p>'}</div>
     <div class="card"><h2>Фильтры</h2><form>
     <label>Регион</label><input name="q" value="{esc(q)}" placeholder="Выбор страны / города">
@@ -746,7 +746,7 @@ def settings():
         <form method="post" action="/coins/rating"><button class="btn">Поднять рейтинг на 100% за 10 лебединок</button></form>
         <p><b>Подарки</b><br>Отправляйте подарки друзьям</p><p><a href="/people">Выбрать друга и отправить подарок</a></p><hr>"""
     if tab:
-        tabs = '<p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="padding:6px 12px">Настройки</a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>'
+        tabs = '<p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="padding:6px 12px">⚙️ Настройки</a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>'
         return page("Настройки", f'<div class="card">{tabs}{tab_html}</div>')
     body = f"""<div class="card"><p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="background:#e8edf2;padding:6px 12px"><b>Настройки</b></a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>
     {tab_html}
