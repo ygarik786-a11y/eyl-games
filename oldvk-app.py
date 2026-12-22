@@ -54,6 +54,10 @@ def init():
         d.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
     except Exception:
         pass
+    try:
+        d.execute("ALTER TABLE gifts ADD COLUMN anon INTEGER DEFAULT 0")
+    except Exception:
+        pass
     d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
@@ -388,7 +392,7 @@ def profile(uid):
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2>Подарки</h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
@@ -448,7 +452,7 @@ GIFTS = ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","
 def gifts_page():
     u = me()
     rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC", (u["id"],)).fetchall()
-    body = "<div class='card'><h1>Мои подарки</h1>" + ("".join(f'<div class="person"><div style="font-size:44px">{esc(g["gift"])}</div><div>От <a href="/id{g["frm"]}"><b>{esc(g["sender"])}</b></a><div class="small">{when(g["created"])}</div></div></div>' for g in rows) or '<p class="small">Пока подарков нет</p>') + "</div>"
+    body = "<div class='card'><h1>Мои подарки</h1>" + ("".join(f'<div class="person"><div style="font-size:44px">{esc(g["gift"])}</div><div>{"Анонимный подарок" if g["anon"] else "От <a href=\"/id"+str(g["frm"])+"\"><b>"+esc(g["sender"])+"</b></a>"}<div class="small">{when(g["created"])}</div></div></div>' for g in rows) or '<p class="small">Пока подарков нет</p>') + "</div>"
     return page("Подарки", body)
 
 @app.route("/gifts/<int:uid>", methods=["GET","POST"])
@@ -459,11 +463,11 @@ def gift_send(uid):
     if request.method == "POST":
         g = request.form.get("gift","💛")
         if g in GIFTS:
-            db().execute("INSERT INTO gifts(frm,dst,gift,created) VALUES(?,?,?,?)", (u["id"],uid,g,int(time.time()))); db().commit()
+            db().execute("INSERT INTO gifts(frm,dst,gift,created,anon) VALUES(?,?,?,?,?)", (u["id"],uid,g,int(time.time()),1 if request.form.get("anon") else 0)); db().commit()
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
-    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:#fff;border:1px solid #d3d9de;border-radius:6px;cursor:pointer">{g}</button></form>' for g in GIFTS)
-    body += "</div></div>"
+    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in GIFTS)
+    body += "</div><p class='small'>Подарок можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
 @app.route("/bookmarks")
