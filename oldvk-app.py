@@ -38,11 +38,16 @@ def init():
     CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
     CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
     """)
-    for col in ("birthday","work","langs"):
+    for col in ("birthday","work","langs","birthday_vis","interests","about"):
         try:
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
+    try:
+        d.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
+    except Exception:
+        pass
+    d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
 
@@ -362,13 +367,15 @@ def profile(uid):
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     </div><div>
-    <div class="card"><h1>{esc(p['name'])} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
+    <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="display:inline-block;background:#2a5885;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
     <p class="small">{esc(p['status']) or 'изменить статус'}</p>
-    <div class="info-row"><b>День рождения:</b><span>{esc(p['birthday']) or '—'}</span></div>
+    {f'<div class="info-row"><b>День рождения:</b><span>{esc(p["birthday"]) or "—"}</span></div>' if (u['id']==uid or not p['birthday_vis'] or p['birthday_vis']=='all' or (p['birthday_vis']=='friends' and rel and rel['status']=='ok')) else ''}
     <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
     <div class="info-row"><b>Семейное положение:</b><span>{esc(p['relation']) or '—'}</span></div>
     <div class="info-row"><b>Место работы:</b><span>{esc(p['work']) or '—'}</span></div>
     <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
+    {f'<div class="info-row"><b>Интересы:</b><span>{esc(p["interests"])}</span></div>' if p['interests'] else ''}
+    {f'<div class="info-row"><b>О себе:</b><span>{esc(p["about"])}</span></div>' if p['about'] else ''}
     <p><a href="/settings">Показать подробную информацию</a></p></div>
     {('<div class="card"><h2>'+str(len(photos))+' фотографий</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
     <div class="card"><h2>{len(posts)} записей</h2></div>
@@ -592,9 +599,9 @@ def settings():
         if f and f.filename:
             name = save_file(f, {"jpg","jpeg","png","gif","webp"})
             if name: avatar = name
-        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,avatar=? WHERE id=?",
+        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,birthday_vis=?,interests=?,about=?,avatar=? WHERE id=?",
             (request.form.get("name",u["name"]),request.form.get("status",""),request.form.get("city",""),
-             request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),avatar,u["id"])); db().commit()
+             request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),request.form.get("birthday_vis","all"),request.form.get("interests",""),request.form.get("about",""),avatar,u["id"])); db().commit()
         return redirect(f"/id{u['id']}")
     body = f"""<div class="card"><h1>Настройки</h1><form method="post" enctype="multipart/form-data">
     <label>Имя и фамилия</label><input name="name" value="{esc(u['name'])}">
@@ -602,6 +609,12 @@ def settings():
     <label>Город</label><input name="city" value="{esc(u['city'])}">
     <label>Семейное положение</label><input name="relation" value="{esc(u['relation'])}">
     <label>День рождения</label><input name="birthday" value="{esc(u['birthday'])}" placeholder="2 февраля 1990 г.">
+    <label>Кто видит дату рождения</label><select name="birthday_vis">
+    <option value="all" {'selected' if u['birthday_vis']=='all' or not u['birthday_vis'] else ''}>Все</option>
+    <option value="friends" {'selected' if u['birthday_vis']=='friends' else ''}>Только друзья</option>
+    <option value="me" {'selected' if u['birthday_vis']=='me' else ''}>Только я</option></select>
+    <label>Интересы</label><input name="interests" value="{esc(u['interests'])}">
+    <label>О себе</label><input name="about" value="{esc(u['about'])}">
     <label>Место работы</label><input name="work" value="{esc(u['work'])}">
     <label>Языки</label><input name="langs" value="{esc(u['langs'])}" placeholder="Русский, Українська">
     <label>Фотография профиля</label><input type="file" name="avatar" accept="image/*">
@@ -625,6 +638,7 @@ def admin_panel():
     for x in users:
         rows += f"""<div class="row"><img class="ava" src="{esc(x['avatar'] or '/static/swan.jpg')}"><div><a href="/id{x['id']}"><b>{esc(x['name'])}</b></a><div class="small">{esc(x['username'])} · {'основатель' if x['admin'] else 'пользователь'}</div></div>
         <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
+        <form method="post" action="/admin/verified/{x['id']}"><button class="btn light">{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
         <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div>"""
     body = f"""<div class="card"><h1>Админка Влебедине</h1><p>Людей: <b>{len(users)}</b> · Постов: <b>{posts}</b> · Групп: <b>{groups}</b></p></div>
     <div class="card"><h2>Люди</h2>{rows or '<p>Пока никого нет.</p>'}</div>"""
@@ -636,6 +650,15 @@ def admin_toggle(uid):
     if not u or not u["admin"] or uid == u["id"]:
         return redirect("/admin")
     db().execute("UPDATE users SET admin=1-admin WHERE id=?", (uid,))
+    db().commit()
+    return redirect("/admin")
+
+@app.route("/admin/verified/<int:uid>", methods=["POST"])
+def admin_verified(uid):
+    u = current_user()
+    if not u or not u["admin"]:
+        return redirect("/admin")
+    db().execute("UPDATE users SET verified=1-verified WHERE id=?", (uid,))
     db().commit()
     return redirect("/admin")
 
