@@ -43,6 +43,11 @@ def init():
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
+    for col in ("relation_partner","relation_confirmed"):
+        try:
+            d.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 0")
+        except Exception:
+            pass
     try:
         d.execute("ALTER TABLE users ADD COLUMN verified INTEGER DEFAULT 0")
     except Exception:
@@ -371,6 +376,7 @@ def profile(uid):
         else:
             acts += f'<form method="post" action="/friend/{uid}"><button>Добавить в друзья</button></form>'
         acts += '<a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
+    partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
@@ -379,7 +385,8 @@ def profile(uid):
     <p class="small">{esc(p['status']) or 'изменить статус'}</p>
     {f'<div class="info-row"><b>День рождения:</b><span>{esc(p["birthday"]) or "—"}</span></div>' if (u['id']==uid or not p['birthday_vis'] or p['birthday_vis']=='all' or (p['birthday_vis']=='friends' and rel and rel['status']=='ok')) else ''}
     <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
-    <div class="info-row"><b>Семейное положение:</b><span>{esc(p['relation']) or '—'}</span></div>
+    <div class="info-row"><b>Семейное положение:</b><span>{esc(p['relation']) or '—'}{(' с <a href="/id'+str(partner['id'])+'">'+esc(partner['name'])+'</a>') if partner else ''}{' <span class="small">(ожидает подтверждения)</span>' if partner and not p['relation_confirmed'] else ''}</span></div>
+    {('<form method="post" action="/relation/confirm/'+str(uid)+'"><button class="btn">Подтвердить семейное положение</button></form>') if partner and partner['id']==u['id'] and not p['relation_confirmed'] else ''}
     <div class="info-row"><b>Место работы:</b><span>{esc(p['work']) or '—'}</span></div>
     <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
     {f'<div class="info-row"><b>Интересы:</b><span>{esc(p["interests"])}</span></div>' if p['interests'] else ''}
@@ -597,6 +604,14 @@ def group(gid):
     <button class="btn">Опубликовать</button></form></div>""" + "".join(post_html(p) for p in posts)
     return page(gr["name"], body)
 
+@app.route("/relation/confirm/<int:uid>", methods=["POST"])
+@login_required
+def relation_confirm(uid):
+    u = me()
+    db().execute("UPDATE users SET relation_confirmed=1 WHERE id=? AND relation_partner=?", (uid, u["id"]))
+    db().commit()
+    return redirect(f"/id{uid}")
+
 @app.route("/settings", methods=["GET","POST"])
 @login_required
 def settings():
@@ -607,16 +622,19 @@ def settings():
         if f and f.filename:
             name = save_file(f, {"jpg","jpeg","png","gif","webp"})
             if name: avatar = name
-        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,birthday_vis=?,interests=?,about=?,avatar=? WHERE id=?",
+        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,birthday_vis=?,interests=?,about=?,relation_partner=?,relation_confirmed=CASE WHEN relation_partner=? THEN relation_confirmed ELSE 0 END,avatar=? WHERE id=?",
             (request.form.get("name",u["name"]),request.form.get("status",""),request.form.get("city",""),
-             request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),request.form.get("birthday_vis","all"),request.form.get("interests",""),request.form.get("about",""),avatar,u["id"])); db().commit()
+             request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),request.form.get("birthday_vis","all"),request.form.get("interests",""),request.form.get("about",""),int(request.form.get("relation_partner") or 0),int(request.form.get("relation_partner") or 0),avatar,u["id"])); db().commit()
         return redirect(f"/id{u['id']}")
+    others = db().execute("SELECT id,name FROM users WHERE id<>? ORDER BY id", (u["id"],)).fetchall()
+    partner_opts = '<option value="0">— никого —</option>' + "".join(f'<option value="{x["id"]}" {"selected" if u["relation_partner"]==x["id"] else ""}>{esc(x["name"])}</option>' for x in others)
     body = f"""<div class="card"><h1>Настройки</h1><form method="post" enctype="multipart/form-data">
     <label>Имя и фамилия</label><input name="name" value="{esc(u['name'])}">
     <label>Статус</label><input name="status" value="{esc(u['status'])}">
     <label>Город</label><input name="city" value="{esc(u['city'])}">
     <label>Семейное положение</label><input name="relation" value="{esc(u['relation'])}">
     <label>День рождения</label><input name="birthday" value="{esc(u['birthday'])}" placeholder="2 февраля 1990 г.">
+    <label>С кем семейное положение (СП)</label><select name="relation_partner">{partner_opts}</select>
     <label>Кто видит дату рождения</label><select name="birthday_vis">
     <option value="all" {'selected' if u['birthday_vis']=='all' or not u['birthday_vis'] else ''}>Все</option>
     <option value="friends" {'selected' if u['birthday_vis']=='friends' else ''}>Только друзья</option>
