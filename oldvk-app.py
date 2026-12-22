@@ -589,7 +589,7 @@ def photos():
             db().execute("INSERT INTO photos(user,file,created) VALUES(?,?,?)", (u["id"],name,int(time.time()))); db().commit()
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
-    body = """<div class="card"><h1>Мои Фотографии</h1><p class="small">Фотографии загружай через Telegram-бота «Влебедине» 🦢</p></div><div class="grid">"""
+    body = """<div class="card"><h1>Мои Фотографии</h1><p class="small">Фотографии загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div><div class="grid">"""
     body += "".join(f'<div class="card"><img src="/static/uploads_oldvk/{esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
@@ -612,7 +612,7 @@ def audios():
                 (u["id"],"audio",name,request.form.get("title","Аудиозапись"),int(time.time()))); db().commit()
         return redirect("/audios")
     rows = db().execute("SELECT * FROM media WHERE kind='audio' ORDER BY id DESC").fetchall()
-    body = """<div class="card"><h1>Мои Аудиозаписи</h1><p class="small">Музыку загружай через Telegram-бота «Влебедине» 🦢</p></div>"""
+    body = """<div class="card"><h1>Мои Аудиозаписи</h1><p class="small">Музыку загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div>"""
     body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="/static/uploads_oldvk/{esc(r["file"])}"></audio></div>' for r in rows)
     return page("Аудиозаписи", body)
 
@@ -627,7 +627,7 @@ def videos():
                 (u["id"],"video",name,request.form.get("title","Видеозапись"),int(time.time()))); db().commit()
         return redirect("/videos")
     rows = db().execute("SELECT * FROM media WHERE kind='video' ORDER BY id DESC").fetchall()
-    body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота «Влебедине» 🦢</p></div>"""
+    body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div>"""
     body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>' for r in rows)
     return page("Видеозаписи", body)
 
