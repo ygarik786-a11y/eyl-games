@@ -428,7 +428,7 @@ def profile(uid):
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;height:52px;line-height:52px;display:block">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div style="display:flex;gap:6px;overflow:hidden"><marquee scrollamount="4" style="flex:1">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;height:52px;line-height:52px;display:block">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</marquee></div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
@@ -490,7 +490,8 @@ GIFTS = ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","
 def gifts_page(uid=None):
     u = me(); owner = db().execute("SELECT * FROM users WHERE id=?", (uid or u["id"],)).fetchone() or u
     rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC", (owner["id"],)).fetchall()
-    body = f"<div class='card'><h1>🎁 Подарки — {esc(owner['name'])}</h1><p class='small'>Нажимай на подарок в профиле — открывается весь список, от кого и когда.</p>" + ("".join(f'<div class="person"><div style="font-size:52px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:12px;padding:10px 16px;box-shadow:0 2px 6px rgba(0,0,0,.15)">{gift_html(g["gift"])}</div><div>{"Анонимный подарок" if g["anon"] else "От <a href=\"/id"+str(g["frm"])+"\"><b>"+esc(g["sender"])+"</b></a>"}<div class="small">{when(g["created"])}</div></div></div>' for g in rows) or '<p class="small">Пока подарков нет</p>') + "</div>"
+    cards="".join(f'<div style="background:#222;border:1px solid #444;border-radius:10px;padding:10px;text-align:center"><div style="font-size:64px">{gift_html(g["gift"],96)}</div><div class="small">{"Анонимный подарок" if g["anon"] else "от "+esc(g["sender"])}</div><div class="small">{when(g["created"])}</div></div>' for g in rows)
+    body=f"<div class='card'><h1>🎁 Подарки — {esc(owner['name'])} ({len(rows)})</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px'>{cards or '<p class=small>Пока подарков нет</p>'}</div></div>"
     return page("Подарки", body)
 
 @app.route("/gifts/<int:uid>", methods=["GET","POST"])
