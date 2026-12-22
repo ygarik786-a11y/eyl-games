@@ -254,7 +254,7 @@ def page(title, body):
         if u["admin"]:
             side = side.replace('<a href="/logout">🚪 Выйти</a>', '<a href="/admin">🛠️ Админка</a><a href="/logout">🚪 Выйти</a>')
         drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
-        <div class="duser"><img src="{('/static/uploads_oldvk/'+esc(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></div>
+        <a class="duser" href="/id{u['id']}"><img src="{('/static/uploads_oldvk/'+esc(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></a>
         <a href="/news">📰 Новости</a><a href="/messages">💬 Ответы</a><a href="/messages">✉️ Сообщения</a>
         <a href="/friends">👤 Друзья</a><a href="/groups">👥 Группы</a><a href="/photos">📷 Фотографии</a>
         <a href="/videos">🎬 Видеозаписи</a><a href="/audios">🎵 Аудиозаписи</a>
