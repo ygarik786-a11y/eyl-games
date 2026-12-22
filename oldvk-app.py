@@ -497,8 +497,7 @@ def gift_send(uid):
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
     catalog_rows = db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall()
-    catalog = [r["gift"] for r in catalog_rows] or GIFTS
-    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in catalog)
+    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{r["gift"]}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{gift_html(r["gift"])}</button><div style="text-align:center;font-weight:bold;margin-top:6px">🦢 {r["price"] if r["price"] is not None else 5} лебединок</div><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for r in catalog_rows)
     body += "</div><p class='small'>Цены подарков в лебединках 🦢 Можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
