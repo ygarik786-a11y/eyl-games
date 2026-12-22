@@ -476,14 +476,17 @@ def gift_send(uid):
     if not p: abort(404)
     if request.method == "POST":
         g = request.form.get("gift","💛")
+        if (u["coins"] or 0) < 1:
+            return page("Подарки", "<div class='card'><h1>Не хватает лебединок 🦢</h1><p>Подарок стоит 1 лебединку. Лебединки начисляет администратор.</p></div>")
         if g in GIFTS or db().execute("SELECT 1 FROM gift_catalog WHERE gift=?", (g,)).fetchone():
+            db().execute("UPDATE users SET coins=coins-1 WHERE id=?", (u["id"],))
             db().execute("INSERT INTO gifts(frm,dst,gift,created,anon) VALUES(?,?,?,?,?)", (u["id"],uid,g,int(time.time()),1 if request.form.get("anon") else 0)); db().commit()
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
     catalog_rows = db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall()
     catalog = [r["gift"] for r in catalog_rows] or GIFTS
     body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{g}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{g}</button><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for g in catalog)
-    body += "</div><p class='small'>Подарок можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
+    body += "</div><p class='small'>Подарок стоит 1 лебединку 🦢 Можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
 @app.route("/bookmarks")
