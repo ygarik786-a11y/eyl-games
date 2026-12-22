@@ -141,7 +141,7 @@ aside.menu{display:none}
 .drawer{display:block;position:fixed;top:0;left:-285px;width:275px;height:100%;background:#2b2f36;color:#fff;z-index:99;transition:left .25s;overflow-y:auto;box-shadow:2px 0 12px rgba(0,0,0,.4)}
 .drawer.open{left:0}
 .drawer .dsearch{padding:12px}.drawer .dsearch input{background:#1f2228;border-color:#1f2228;color:#fff;margin:0}
-.drawer a{display:flex;gap:14px;align-items:center;color:#fff;padding:15px 18px;border-bottom:1px solid #343943;font-size:16px}
+.drawer a{display:flex;gap:14px;align-items:center;color:#f5f5f5;filter:grayscale(1);padding:15px 18px;border-bottom:1px solid #343943;font-size:16px}
 .drawer a:hover{background:#343943;text-decoration:none}
 .drawer .duser{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #343943}
 .drawer .duser img{width:44px;height:44px;border-radius:50%;object-fit:cover}
