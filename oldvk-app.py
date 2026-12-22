@@ -365,10 +365,10 @@ def profile(uid):
     else:
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
-    subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}">{ava(f,"pava")}<span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
+    subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="/static/uploads_oldvk/{esc(f["avatar"])}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
-        acts = '<a href="/settings">Редактировать страницу</a><a href="/friends">Мои подписчики</a><a href="/gifts">Мои подарки</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
+        acts = '<a href="/videos">♪ Видео для TikTok</a>'
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
@@ -387,7 +387,7 @@ def profile(uid):
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2>Подарки</h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#fff;border:1px solid #d3d9de;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/id{g["frm"]}" title="От {esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:34px;padding:8px 0">{esc(g["gift"])}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
