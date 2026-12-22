@@ -56,6 +56,10 @@ def init():
     except Exception:
         pass
     try:
+        d.execute("ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0")
+    except Exception:
+        pass
+    try:
         d.execute("ALTER TABLE gifts ADD COLUMN anon INTEGER DEFAULT 0")
     except Exception:
         pass
@@ -72,7 +76,8 @@ def current_user():
 def me():
     uid = session.get("uid")
     if not uid: return None
-    return db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    d=db(); d.execute("UPDATE users SET last_seen=? WHERE id=?", (int(time.time()),uid)); d.commit()
+    return d.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
 
 def login_required(f):
     @wraps(f)
@@ -240,7 +245,7 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/online">Сейчас онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
@@ -818,6 +823,13 @@ def settings_delete():
 def uploaded(name):
     return send_from_directory(UP, name)
 
+
+@app.route("/online")
+@login_required
+def online_page():
+    rows=db().execute("SELECT * FROM users WHERE last_seen>? ORDER BY last_seen DESC", (int(time.time())-300,)).fetchall()
+    body="<div class='card'><h1>🟢 Сейчас онлайн</h1>"+("".join(f'<div class="person">{ava(x)}<div><a href="/id{x["id"]}"><b>{esc(x["name"])}</b></a> <span class="small">Online</span></div></div>' for x in rows) or '<p class="small">Сейчас никого нет</p>')+"</div>"
+    return page("Сейчас онлайн", body)
 
 @app.route("/admin")
 def admin_panel():
