@@ -132,6 +132,23 @@ body.dark .auth-box{background:#1d1d1f;border-color:#333}body.dark .auth-box h2{
 .captcha{font-size:22px;letter-spacing:8px;text-align:center;font-weight:bold;color:#2a5885;margin:6px 0}
 .dl-foot{max-width:990px;margin:10px auto;color:#818c99;font-size:11px;display:flex;gap:24px;flex-wrap:wrap;padding:0 10px}
 body.dark .dl{background:#1d1d1f;border-color:#333}body.dark .dl-left{background:#171717;border-color:#333}
+
+.burger{display:none;background:none;border:0;color:#fff;font-size:24px;cursor:pointer;padding:6px 10px}
+.drawer{display:none}
+@media(max-width:640px){
+.burger{display:block}
+aside.menu{display:none}
+.drawer{display:block;position:fixed;top:0;left:-285px;width:275px;height:100%;background:#2b2f36;color:#fff;z-index:99;transition:left .25s;overflow-y:auto;box-shadow:2px 0 12px rgba(0,0,0,.4)}
+.drawer.open{left:0}
+.drawer .dsearch{padding:12px}.drawer .dsearch input{background:#1f2228;border-color:#1f2228;color:#fff;margin:0}
+.drawer a{display:flex;gap:14px;align-items:center;color:#fff;padding:15px 18px;border-bottom:1px solid #343943;font-size:16px}
+.drawer a:hover{background:#343943;text-decoration:none}
+.drawer .duser{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #343943}
+.drawer .duser img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.drawer .duser b{font-size:17px}
+.doverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:98}
+.doverlay.open{display:block}
+}
 @media(max-width:640px){.dl{grid-template-columns:1fr}.dl-left{border-right:0;border-bottom:1px solid #e7e8ec}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
 @media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
@@ -165,6 +182,8 @@ def page(title, body):
 <header class="header"><div class="header-in"><a class="logo" href="/"><b>В</b>лебедине</a>
 <form class="search" action="/people"><input name="q" placeholder="Поиск"></form>
 <nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">🦉<br>сова</button></nav></div></header>
+<div class="doverlay" onclick="document.querySelector('.drawer').classList.remove('open');this.classList.remove('open')"></div>
+<nav class="drawer">{drawer}</nav>
 <div class="wrap">{side}<main>{body}</main></div>
 <script>if(localStorage.oldvkdark=='1')document.body.classList.add('dark')</script></body></html>"""
 
