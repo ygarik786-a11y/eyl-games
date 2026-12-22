@@ -258,7 +258,7 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/online">Друзья онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">🚪 Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">🚪 Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
@@ -421,6 +421,8 @@ def profile(uid):
     if not can(uid,"friends",u["id"]): friends=[]
     if not can(uid,"wall",u["id"]): posts=[x for x in posts if x["author"]==uid]
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
+    online_fr=[f for f in friends if f["last_seen"] and __import__("time").time()-f["last_seen"]<300]
+    online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+("".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a> <span style="color:#7ac74f">● онлайн</span></div>' for f in online_fr) or '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
     <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#222;font-weight:bold;padding:12px;border-radius:10px">🎁 Подарок себе ✨</a></p>') if u["id"]==uid else ""}
@@ -430,7 +432,7 @@ def profile(uid):
     <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
     <div style="display:flex;gap:6px;overflow:hidden"><marquee scrollamount="4" style="flex:1">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;height:52px;line-height:52px;display:block">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</marquee></div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
-    <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
+    {online_html}<div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
     <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="display:inline-block;background:#2a5885;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
