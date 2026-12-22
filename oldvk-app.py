@@ -613,7 +613,7 @@ def audios():
         return redirect("/audios")
     rows = db().execute("SELECT * FROM media WHERE kind='audio' ORDER BY id DESC").fetchall()
     body = """<div class="card"><h1>Мои Аудиозаписи</h1><p class="small">Музыку загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div>"""
-    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="/static/uploads_oldvk/{esc(r["file"])}"></audio></div>' for r in rows)
+    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="{("/tgfile/"+esc(r["file"][3:])) if r["file"].startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"></audio></div>' for r in rows)
     return page("Аудиозаписи", body)
 
 @app.route("/videos", methods=["GET","POST"])
@@ -635,7 +635,7 @@ def videos():
     rows = db().execute("SELECT * FROM media WHERE kind IN ('video','youtube') ORDER BY id DESC").fetchall()
     body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> или вставь ссылку YouTube:</p>
     <form method="post"><input name="youtube" placeholder="Ссылка YouTube"><input name="title" placeholder="Название"><button class="btn">Добавить видео с YouTube</button></form></div>"""
-    body += "".join((f'<div class="card"><b>{esc(r["title"])}</b><br><iframe width="100%" height="315" src="https://www.youtube.com/embed/{esc(r["file"])}" frameborder="0" allowfullscreen></iframe></div>' if r["kind"]=="youtube" else f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>') for r in rows)
+    body += "".join((f'<div class="card"><b>{esc(r["title"])}</b><br><iframe width="100%" height="315" src="https://www.youtube.com/embed/{esc(r["file"])}" frameborder="0" allowfullscreen></iframe></div>' if r["kind"]=="youtube" else f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="{("/tgfile/"+esc(r["file"][3:])) if r["file"].startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"></video></div>') for r in rows)
     return page("Видеозаписи", body)
 
 @app.route("/groups", methods=["GET","POST"])
@@ -906,6 +906,26 @@ def bot_upload():
         db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, name, title, int(time.time())))
     db().commit()
     return {"ok": True, "file": name}
+
+TG_BOT_TOKEN = "9216003823:AAGbZXresK9WsgT8hu6YSAqCbVXp7a5J6pY"
+@app.route("/api/bot/fileid", methods=["POST"])
+def bot_fileid():
+    if request.headers.get("X-Bot-Secret") != BOT_SECRET:
+        return "no", 403
+    kind = request.form.get("kind","audio"); title = request.form.get("title","Без названия"); fid = request.form.get("file_id","")
+    if kind == "photo":
+        db().execute("INSERT INTO photos(user,file,created) VALUES(?,?,?)", (1, "tg:"+fid, int(time.time())))
+    else:
+        db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, "tg:"+fid, title, int(time.time())))
+    db().commit(); return {"ok": True}
+@app.route("/tgfile/<path:fid>")
+def tgfile(fid):
+    import urllib.request, json as _json
+    from flask import Response
+    info = _json.loads(urllib.request.urlopen(f"https://api.telegram.org/bot{TG_BOT_TOKEN}/getFile?file_id={fid}", timeout=20).read())
+    path = info["result"]["file_path"]
+    data = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TG_BOT_TOKEN}/{path}", timeout=60).read()
+    return Response(data, mimetype="application/octet-stream")
 
 @app.route("/admin/gifts/add", methods=["POST"])
 @login_required
