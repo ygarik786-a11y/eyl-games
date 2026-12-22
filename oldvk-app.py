@@ -90,6 +90,15 @@ def login_required(f):
         return f(*a, **k)
     return w
 
+def can(owner,k,viewer):
+    if owner==viewer: return True
+    db().execute("CREATE TABLE IF NOT EXISTS privacy(user INTEGER, k TEXT, v TEXT, PRIMARY KEY(user,k))")
+    r=db().execute("SELECT v FROM privacy WHERE user=? AND k=?", (owner,k)).fetchone()
+    v=r["v"] if r else "Все пользователи"
+    if v=="Все пользователи": return True
+    if v=="Только я": return False
+    return bool(db().execute("SELECT 1 FROM friends WHERE status='ok' AND ((a=? AND b=?) OR (a=? AND b=?))", (owner,viewer,viewer,owner)).fetchone())
+
 def gift_html(g, size=52):
     if str(g).startswith("tg:"):
         return f'<img src="/tgfile/{esc(str(g)[3:])}" style="width:{size}px;height:{size}px;object-fit:cover;border-radius:8px">'
@@ -444,7 +453,7 @@ def profile(uid):
 @login_required
 def wall(uid):
     text = request.form.get("text","").strip()
-    if text:
+    if text and can(uid,"wallpost",me()["id"]):
         db().execute("INSERT INTO posts(author,wall_user,text,created) VALUES(?,?,?,?)", (me()["id"],uid,text,int(time.time()))); db().commit()
     return redirect(f"/id{uid}")
 
@@ -461,7 +470,8 @@ def like(pid):
 @login_required
 def comment(pid):
     text = request.form.get("text","").strip()
-    if text:
+    post = db().execute("SELECT * FROM posts WHERE id=?", (pid,)).fetchone()
+    if text and post and can(post["wall_user"],"comment",me()["id"]):
         db().execute("INSERT INTO comments(post,author,text,created) VALUES(?,?,?,?)", (pid,me()["id"],text,int(time.time()))); db().commit()
     return redirect(request.referrer or "/news")
 
@@ -594,7 +604,7 @@ def dialog(uid):
     if not p: abort(404)
     if request.method == "POST":
         text = request.form.get("text","").strip()
-        if text:
+        if text and can(uid,"messages",u["id"]):
             db().execute("INSERT INTO messages(frm,dst,text,created) VALUES(?,?,?,?)", (u["id"],uid,text,int(time.time()))); db().commit()
         return redirect(f"/messages/{uid}")
     db().execute("UPDATE messages SET read=1 WHERE frm=? AND dst=?", (uid,u["id"])); db().commit()
