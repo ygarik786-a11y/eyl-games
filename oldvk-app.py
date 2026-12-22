@@ -236,7 +236,7 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="/logout">Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="/logout">Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
@@ -249,7 +249,7 @@ def page(title, body):
         <a href="/news">Новости</a><a href="/messages">Ответы</a><a href="/messages">Сообщения</a>
         <a href="/friends">Друзья</a><a href="/groups">Группы</a><a href="/photos">Фотографии</a>
         <a href="/videos">Видеозаписи</a><a href="/audios">Аудиозаписи</a>
-        <a href="/bookmarks">Закладки</a><a href="/people">Поиск</a><a href="/settings">Настройки</a>
+        <a href="/bookmarks">Закладки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Журнал</a><a href="/people">Поиск</a><a href="/settings">Настройки</a>
         {('<a href="/admin">Админка</a>' if u['admin'] else '')}<a href="/logout">Выйти</a>'''
     else:
         drawer = '<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div><a href="/">Вход</a><a href="/register">Регистрация</a>'
