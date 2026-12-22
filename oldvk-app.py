@@ -735,18 +735,17 @@ def settings():
     tab = request.args.get("tab","")
     tab_html = ""
     if tab == "privacy":
-        tab_html = """<h2>Приватность</h2><h3>Моя страница</h3>
-        <div class="info-row"><b>Кто видит основную информацию моей страницы:</b><span>Все пользователи</span></div>
-        <div class="info-row"><b>Кто может видеть мои аудиозаписи:</b><span>Все пользователи</span></div>
-        <div class="info-row"><b>Кто может видеть моих друзей:</b><span>Все пользователи</span></div>
-        <div class="info-row"><b>Кто может видеть мои подарки:</b><span>Все пользователи</span></div>
-        <div class="info-row"><b>Кто может видеть список моих групп:</b><span>Все пользователи</span></div>
-        <h3>Записи на странице</h3>
-        <div class="info-row"><b>Кто видит чужие записи на моей стене:</b><span>Все пользователи</span></div>
-        <div class="info-row"><b>Кто может оставлять сообщения на моей стене:</b><span>Только друзья</span></div>
-        <div class="info-row"><b>Кто может комментировать мои записи:</b><span>Только я</span></div>
-        <h3>Связь со мной</h3>
-        <div class="info-row"><b>Кто может писать мне личные сообщения:</b><span>Только друзья</span></div><hr>"""
+        db().execute("CREATE TABLE IF NOT EXISTS privacy(user INTEGER, k TEXT, v TEXT, PRIMARY KEY(user,k))"); db().commit()
+        saved={r["k"]:r["v"] for r in db().execute("SELECT * FROM privacy WHERE user=?", (u["id"],)).fetchall()}
+        rows=[("main","Кто видит основную информацию моей страницы:"),("audio","Кто может видеть мои аудиозаписи:"),("friends","Кто может видеть моих друзей:"),("gifts","Кто может видеть мои подарки:"),("groups","Кто может видеть список моих групп:"),("wall","Кто видит чужие записи на моей стене:"),("wallpost","Кто может оставлять сообщения на моей стене:"),("comment","Кто может комментировать мои записи:"),("messages","Кто может писать мне личные сообщения:")]
+        tab_html="<h2>Приватность</h2><h3>Моя страница</h3>"
+        for k,label in rows:
+            if k=="wall": tab_html+="<h3>Записи на странице</h3>"
+            if k=="messages": tab_html+="<h3>Связь со мной</h3>"
+            cur=saved.get(k,"Все пользователи")
+            opts="".join(f'<option {"selected" if cur==o else ""}>{o}</option>' for o in ["Все пользователи","Только друзья","Только я"])
+            tab_html+=f'<form method="post" action="/settings/privacy" class="info-row"><b>{label}</b><input type="hidden" name="k" value="{k}"><select name="v" onchange="this.form.submit()">{opts}</select></form>'
+        tab_html+="<hr>"
     elif tab == "security":
         tab_html = """<h2>Безопасность</h2>
         <form method="post" action="/settings/password">
@@ -815,6 +814,13 @@ def settings():
 def blacklist_remove(uid):
     db().execute("DELETE FROM blacklist WHERE owner=? AND blocked=?", (me()["id"],uid)); db().commit()
     return redirect("/settings?tab=blacklist")
+
+@app.route("/settings/privacy", methods=["POST"])
+@login_required
+def settings_privacy():
+    db().execute("CREATE TABLE IF NOT EXISTS privacy(user INTEGER, k TEXT, v TEXT, PRIMARY KEY(user,k))")
+    db().execute("INSERT OR REPLACE INTO privacy(user,k,v) VALUES(?,?,?)", (me()["id"],request.form.get("k",""),request.form.get("v",""))); db().commit()
+    return redirect("/settings?tab=privacy")
 
 @app.route("/coins/rating", methods=["POST"])
 @login_required
