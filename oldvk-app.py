@@ -70,13 +70,6 @@ def init():
     if d.execute("SELECT COUNT(*) FROM gift_catalog").fetchone()[0] == 0:
         for g in ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","💎","👑","🚗","🎸","⚽","🌻"]:
             d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (g,g))
-    d.execute("CREATE TABLE IF NOT EXISTS migrated(name TEXT PRIMARY KEY)")
-    if not d.execute("SELECT 1 FROM migrated WHERE name='giftphotos1'").fetchone():
-        for r in d.execute("SELECT * FROM photos WHERE file LIKE 'tg:%'").fetchall():
-            if not d.execute("SELECT 1 FROM gift_catalog WHERE gift=?", (r["file"],)).fetchone():
-                d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (r["file"], "Подарок"))
-            d.execute("DELETE FROM photos WHERE id=?", (r["id"],))
-        d.execute("INSERT INTO migrated(name) VALUES('giftphotos1')")
     d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
