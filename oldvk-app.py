@@ -370,7 +370,7 @@ def profile(uid):
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
-            acts += '<span class="small">У вас в друзьях</span>'
+            acts += '<span class="small" style="display:block;padding:7px 10px">✓ У Вас в друзьях</span>'
         elif rel:
             acts += '<span class="small">Заявка отправлена</span>'
         else:
