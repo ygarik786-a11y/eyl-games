@@ -139,7 +139,7 @@ body.dark .auth-box{background:#1d1d1f;border-color:#333}body.dark .auth-box h2{
 .dl-left .btn{width:100%;margin-bottom:8px;background:#e5ebf1;color:#2a5885;border-color:#d3d9de}
 .captcha{font-size:22px;letter-spacing:8px;text-align:center;font-weight:bold;color:#2a5885;margin:6px 0}
 .dl-foot{max-width:990px;margin:10px auto;color:#818c99;font-size:11px;display:flex;gap:24px;flex-wrap:wrap;padding:0 10px}
-body.dark .dl{background:#1d1d1f;border-color:#333}body.dark .dl-left{background:#171717;border-color:#333}
+body.dark .dl{background:#1d1d1f;border-color:#333}body.dark .pact a,body.dark .pact button{background:#2b2b2e;color:#dbe7f2}body.dark .card h1,body.dark .card h2{background:#2b2b2e;color:#dbe7f2;border-color:#333}body.dark .info-row{border-color:#333}body.dark .info-row b{color:#999}body.dark .dl-left{background:#171717;border-color:#333}
 
 .burger{display:none;background:none;border:0;color:#fff;font-size:24px;cursor:pointer;padding:6px 10px}
 .drawer{display:none}
@@ -170,9 +170,9 @@ aside.menu{display:none}
 .dl-left .btn{padding:7px 10px;font-size:12.5px}
 @media(max-width:640px){.dl{grid-template-columns:118px 1fr}.dl-left{padding:10px 8px}.dl-main{padding:12px 10px}.dl-main h1{font-size:15px}.dl-reg{max-width:230px}.dl-foot{font-size:10px;gap:12px}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
-@media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
+@media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:none}}
 .profile{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}
-.pava{width:100%;border-radius:2px;display:block}
+.pava{width:100%;height:260px;object-fit:cover;border-radius:2px;display:block;background:#dbe7f2;color:#45688e;font-size:90px;text-align:center;line-height:260px}
 .pact a,.pact button{display:block;width:100%;text-align:left;background:#e5ebf1;color:#2a5885;border:0;border-radius:2px;padding:7px 10px;margin-top:6px;cursor:pointer;font-family:Tahoma;font-size:12.5px;box-sizing:border-box}
 .pact a:hover{background:#dfe6ee;text-decoration:none}
 .info-row{display:flex;gap:10px;padding:5px 0;border-bottom:1px dotted #d3d9de}
