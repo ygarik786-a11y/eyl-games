@@ -620,15 +620,22 @@ def audios():
 @login_required
 def videos():
     u = me()
+    if request.method == "POST" and request.form.get("youtube"):
+        import re as _re
+        m = _re.search(r"(?:v=|youtu\.be/|embed/)([A-Za-z0-9_-]{6,})", request.form["youtube"])
+        if m:
+            db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)", (u["id"],"youtube",m.group(1),request.form.get("title","Видео с YouTube"),int(time.time()))); db().commit()
+        return redirect("/videos")
     if request.method == "POST":
         name = save_file(request.files.get("file"), {"mp4","webm","mov"})
         if name:
             db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)",
                 (u["id"],"video",name,request.form.get("title","Видеозапись"),int(time.time()))); db().commit()
         return redirect("/videos")
-    rows = db().execute("SELECT * FROM media WHERE kind='video' ORDER BY id DESC").fetchall()
-    body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div>"""
-    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>' for r in rows)
+    rows = db().execute("SELECT * FROM media WHERE kind IN ('video','youtube') ORDER BY id DESC").fetchall()
+    body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> или вставь ссылку YouTube:</p>
+    <form method="post"><input name="youtube" placeholder="Ссылка YouTube"><input name="title" placeholder="Название"><button class="btn">Добавить видео с YouTube</button></form></div>"""
+    body += "".join((f'<div class="card"><b>{esc(r["title"])}</b><br><iframe width="100%" height="315" src="https://www.youtube.com/embed/{esc(r["file"])}" frameborder="0" allowfullscreen></iframe></div>' if r["kind"]=="youtube" else f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>') for r in rows)
     return page("Видеозаписи", body)
 
 @app.route("/groups", methods=["GET","POST"])
