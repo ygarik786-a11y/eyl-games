@@ -721,12 +721,20 @@ def admin_panel():
     groups = db().execute("SELECT COUNT(*) c FROM groups").fetchone()["c"]
     rows = ""
     for x in users:
-        rows += f"""<div class="row"><img class="ava" src="{esc(x['avatar'] or '/static/swan.jpg')}"><div><a href="/id{x['id']}"><b>{esc(x['name'])}</b></a><div class="small">{esc(x['username'])} · {'основатель' if x['admin'] else 'пользователь'}</div></div>
-        <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
-        <form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:90px;margin:0"><button class="btn light">Рейтинг %</button></form>
+        rows += f"""<div style="display:flex;gap:14px;align-items:center;padding:14px 6px;border-bottom:1px solid #333;flex-wrap:wrap">{ava(x)}
+        <div style="flex:1;min-width:180px"><a href="/id{x['id']}" style="font-size:16px"><b>{esc(x['name'])}</b></a> {'✓' if x['verified'] else ''}
+        <div class="small">id{x['id']} · {esc(x['username'])} · {'👑 основатель / администратор' if x['admin'] else 'пользователь'} · рейтинг {x['rating'] or 0}%</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:90px;margin:0"><button class="btn">Рейтинг %</button></form>
         <form method="post" action="/admin/verified/{x['id']}"><button class="btn light">{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
-        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div>"""
-    body = f"""<div class="card"><h1>Админка Влебедине</h1><p>Людей: <b>{len(users)}</b> · Постов: <b>{posts}</b> · Групп: <b>{groups}</b></p></div>
+        <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
+        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div></div>"""
+    body = f"""<div class="card"><h1>👑 Админка Влебедине</h1>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center">
+    <div style="background:#4c75a3;color:#fff;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{len(users)}</div>Людей</div>
+    <div style="background:#f5c542;color:#000;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{posts}</div>Постов</div>
+    <div style="background:#2b2b2e;color:#fff;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{groups}</div>Групп</div></div>
+    <p class="small">Здесь ты главный: галочки ✓, рейтинг в процентах и администраторы — всё кнопками ниже.</p></div>
     <div class="card"><h2>Люди</h2>{rows or '<p>Пока никого нет.</p>'}</div>"""
     return page("Админка", body)
 
