@@ -43,7 +43,7 @@ def init():
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
-    for col in ("relation_partner","relation_confirmed"):
+    for col in ("relation_partner","relation_confirmed","rating"):
         try:
             d.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 0")
         except Exception:
@@ -380,7 +380,7 @@ def profile(uid):
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
-    <div class="card"><h2>Подарки</h2><div style="font-size:34px;letter-spacing:8px">🍦🎈🍊🎉</div><p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden"><div style="background:#f5c542;height:18px;width:{min(100,20+len(friends)*20+len(photos)*10)}%;color:#000;font-size:11px;text-align:center">{20+len(friends)*20+len(photos)*10}%</div></div></div>
+    <div class="card"><h2>Подарки</h2><div style="font-size:34px;letter-spacing:8px">🍦🎈🍊🎉</div><p class="small">Рейтинг страницы</p><div style="background:#333;height:18px;border-radius:2px;overflow:hidden"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%;color:#000;font-size:11px;text-align:center">{p['rating'] or 0}%</div></div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{fr}</div>
     <div class="card"><h2>Фотоальбомы</h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p>{ph}</div>
     </div><div>
@@ -723,6 +723,7 @@ def admin_panel():
     for x in users:
         rows += f"""<div class="row"><img class="ava" src="{esc(x['avatar'] or '/static/swan.jpg')}"><div><a href="/id{x['id']}"><b>{esc(x['name'])}</b></a><div class="small">{esc(x['username'])} · {'основатель' if x['admin'] else 'пользователь'}</div></div>
         <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
+        <form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:90px;margin:0"><button class="btn light">Рейтинг %</button></form>
         <form method="post" action="/admin/verified/{x['id']}"><button class="btn light">{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
         <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div>"""
     body = f"""<div class="card"><h1>Админка Влебедине</h1><p>Людей: <b>{len(users)}</b> · Постов: <b>{posts}</b> · Групп: <b>{groups}</b></p></div>
@@ -745,6 +746,16 @@ def admin_verified(uid):
         return redirect("/admin")
     db().execute("UPDATE users SET verified=1-verified WHERE id=?", (uid,))
     db().commit()
+    return redirect("/admin")
+
+@app.route("/admin/rating/<int:uid>", methods=["POST"])
+def admin_rating(uid):
+    u = current_user()
+    if not u or not u["admin"]:
+        return redirect("/admin")
+    try: val = max(0, min(10000, int(request.form.get("rating") or 0)))
+    except Exception: val = 0
+    db().execute("UPDATE users SET rating=? WHERE id=?", (val, uid)); db().commit()
     return redirect("/admin")
 
 @app.route("/admin/delete/<int:uid>", methods=["POST"])
