@@ -417,7 +417,9 @@ def profile(uid):
         else:
             acts += f'<form method="post" action="/friend/{uid}"><button>Добавить в друзья</button></form>'
         acts += f'<a href="/gifts/{uid}">Отправить подарок</a><a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
-    gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall()
+    gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall() if can(uid,"gifts",u["id"]) else []
+    if not can(uid,"friends",u["id"]): friends=[]
+    if not can(uid,"wall",u["id"]): posts=[x for x in posts if x["author"]==uid]
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
