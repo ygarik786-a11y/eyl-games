@@ -182,7 +182,7 @@ aside.menu{display:none}
 .drawer{display:block;position:fixed;top:0;left:-285px;width:275px;height:100%;background:#333333;color:#ffffff;z-index:99;transition:left .25s;overflow-y:auto;box-shadow:2px 0 12px rgba(0,0,0,.4)}
 .drawer.open{left:0}
 .drawer .dsearch{padding:12px}.drawer .dsearch input{background:#222222;border-color:#222222;color:#fff;margin:0}
-.drawer a{display:flex;gap:14px;align-items:center;color:#f5f5f5;filter:grayscale(1);padding:15px 18px;border-bottom:1px solid #444444;font-size:16px}
+.drawer a{display:flex;gap:14px;align-items:center;color:#f5f5f5;padding:15px 18px;border-bottom:1px solid #444444;font-size:16px}
 .drawer a:hover{background:#444444;text-decoration:none}
 .drawer .duser{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #444444}
 .drawer .duser img{width:44px;height:44px;border-radius:50%;object-fit:cover}
@@ -350,9 +350,17 @@ def register():
             first = db().execute("SELECT COUNT(*) c FROM users").fetchone()["c"] == 0
             cur = db().execute("INSERT INTO users(username,name,pass,admin,created) VALUES(?,?,?,?,?)",
                 (username, name, generate_password_hash(pw), 1 if first else 0, int(time.time())))
+            ref = session.pop("ref", None)
+            if ref and ref != cur.lastrowid:
+                db().execute("UPDATE users SET coins=COALESCE(coins,0)+10 WHERE id=?", (ref,))
             db().commit(); session["uid"] = cur.lastrowid
             return redirect(f"/id{cur.lastrowid}")
     return auth_page(err)
+
+@app.route("/ref/<int:uid>")
+def ref_link(uid):
+    session["ref"] = uid
+    return redirect("/register")
 
 @app.route("/login", methods=["GET","POST"])
 def login():
@@ -752,7 +760,7 @@ def settings():
         tab_html = f"""<h2>Баланс</h2><p style="text-align:center;font-size:34px"><b>{u['coins'] or 0} лебединок</b></p><p class="small" style="text-align:center">Ваш текущий баланс</p>
         <h3>Возможности лебединок</h3><p><b>Рейтинг</b><br>Поднимите свой рейтинг на сайте</p>
         <form method="post" action="/coins/rating"><button class="btn">Поднять рейтинг на 100% за 10 лебединок</button></form>
-        <p><b>Подарки</b><br>Отправляйте подарки друзьям</p><p><a href="/people">Выбрать друга и отправить подарок</a></p><hr>"""
+        <h3>Реферальная ссылка</h3><p>Приглашай друзей и получай 10 лебединок за каждого нового человека 🦢</p><input readonly value="https://eriksocial.alwaysdata.net/ref/{u['id']}" onclick="this.select()"><p><b>Подарки</b><br>Отправляйте подарки друзьям</p><p><a href="/people">Выбрать друга и отправить подарок</a></p><hr>"""
     if tab:
         tabs = '<p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="padding:6px 12px">⚙️ Настройки</a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>'
         return page("Настройки", f'<div class="card">{tabs}{tab_html}</div>')
@@ -808,7 +816,7 @@ def blacklist_remove(uid):
 def coins_rating():
     u = me()
     if (u["coins"] or 0) >= 10:
-        db().execute("UPDATE users SET coins=coins-?0, rating=rating+100 WHERE id=?", (u["id"],)); db().commit()
+        db().execute("UPDATE users SET coins=coins-10, rating=rating+100 WHERE id=?", (u["id"],)); db().commit()
     return redirect("/settings?tab=coins")
 
 @app.route("/settings/password", methods=["POST"])
