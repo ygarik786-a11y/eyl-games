@@ -1,0 +1,516 @@
+import os, sqlite3, secrets, time
+from functools import wraps
+from flask import Flask, request, session, redirect, url_for, g, abort, send_from_directory, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+DB = os.path.join(BASE, "oldvk.db")
+UP = os.path.join(BASE, "static", "uploads_oldvk")
+os.makedirs(UP, exist_ok=True)
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "oldvk-vlebedine-secret-2026")
+app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
+
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DB)
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+@app.teardown_appcontext
+def close_db(e=None):
+    d = g.pop("db", None)
+    if d: d.close()
+
+def init():
+    d = sqlite3.connect(DB)
+    d.executescript("""
+    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, name TEXT, pass TEXT, avatar TEXT, status TEXT DEFAULT '', city TEXT DEFAULT '', relation TEXT DEFAULT '', admin INTEGER DEFAULT 0, created INTEGER);
+    CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT, author INTEGER, wall_user INTEGER, group_id INTEGER, text TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT, post INTEGER, author INTEGER, text TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS likes(post INTEGER, user INTEGER, PRIMARY KEY(post,user));
+    CREATE TABLE IF NOT EXISTS friends(a INTEGER, b INTEGER, status TEXT, PRIMARY KEY(a,b));
+    CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, frm INTEGER, dst INTEGER, text TEXT, created INTEGER, read INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS photos(id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, file TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, kind TEXT, file TEXT, title TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, descr TEXT, owner INTEGER, created INTEGER);
+    CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
+    CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
+    """)
+    d.commit(); d.close()
+init()
+
+def me():
+    uid = session.get("uid")
+    if not uid: return None
+    return db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+
+def login_required(f):
+    @wraps(f)
+    def w(*a, **k):
+        if not me(): return redirect(url_for("login"))
+        return f(*a, **k)
+    return w
+
+def esc(s):
+    return (str(s or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;"))
+
+def ava(u, cls="ava"):
+    if u and u["avatar"]:
+        return f'<img class="{cls}" src="/static/uploads_oldvk/{esc(u["avatar"])}">'
+    letter = esc((u["name"] or "?")[:1].upper()) if u else "?"
+    return f'<div class="{cls} noava">{letter}</div>'
+
+def when(ts):
+    return time.strftime("%d.%m.%Y %H:%M", time.localtime(ts or 0))
+
+CSS = """
+*{box-sizing:border-box}body{margin:0;background:#f7f7f7;font-family:Tahoma,Verdana,Arial,sans-serif;font-size:13px;color:#000}
+a{color:#2a5885;text-decoration:none}a:hover{text-decoration:underline}
+.header{background:#4c75a3;color:#fff;border-bottom:1px solid #466a94;position:sticky;top:0;z-index:10}
+.header-in{max-width:990px;margin:auto;display:flex;align-items:center;gap:14px;padding:0 10px;height:42px}
+.logo{font-weight:bold;font-size:19px;color:#fff;white-space:nowrap}.logo b{background:#fff;color:#4c75a3;border-radius:2px;padding:0 4px;margin-right:5px}
+.search{flex:0 1 230px}.search input{width:100%;border:0;border-radius:2px;padding:5px 8px;font-family:Tahoma}
+.topnav{margin-left:auto;display:flex;gap:12px;align-items:center}.topnav a{color:#dbe7f2;font-size:12px}
+.owl{background:none;border:0;color:#fff;cursor:pointer;font-size:11px;line-height:1}
+.wrap{max-width:990px;margin:14px auto;display:grid;grid-template-columns:150px 1fr;gap:14px;padding:0 10px}
+.side{background:#fff;border:1px solid #d3d9de;height:max-content;padding:6px 0}
+.side a{display:block;padding:5px 10px;font-size:12.5px}.side a:hover{background:#e1e7ed;text-decoration:none}
+.card{background:#fff;border:1px solid #d3d9de;border-radius:2px;padding:12px;margin-bottom:12px}
+.btn{background:#5e81a8;color:#fff;border:1px solid #5e81a8;border-radius:2px;padding:6px 14px;cursor:pointer;font-family:Tahoma;font-size:12.5px;display:inline-block}
+.btn.light{background:#e5ebf1;color:#2a5885;border-color:#d3d9de}
+input,textarea,select{font-family:Tahoma;font-size:13px;border:1px solid #d3d9de;border-radius:2px;padding:7px;width:100%;margin:4px 0 10px}
+textarea{min-height:64px;resize:vertical}.small{color:#818c99;font-size:11.5px}.err{background:#ffecec;border:1px solid #f0b4b4;padding:8px;margin-bottom:10px}
+.ok{background:#eef7ee;border:1px solid #b9dcb9;padding:8px;margin-bottom:10px}
+.profile{display:grid;grid-template-columns:220px 1fr;gap:14px}.bigava{width:220px;height:260px;object-fit:cover;border-radius:2px;background:#dbe7f2}
+.noava{display:flex;align-items:center;justify-content:center;font-size:64px;color:#4c75a3;font-weight:bold}
+.ava{width:44px;height:44px;object-fit:cover;border-radius:2px;background:#dbe7f2;flex:0 0 auto}
+.ava.noava{font-size:20px}.post{display:flex;gap:10px}.post-main{flex:1;min-width:0}.post-text{white-space:pre-wrap;word-wrap:break-word;margin:6px 0}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.actions button{background:none;border:0;color:#2a5885;cursor:pointer;font-family:Tahoma;padding:0}
+.comment{display:flex;gap:8px;margin-top:10px;border-top:1px solid #e7e8ec;padding-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid img{width:100%;height:150px;object-fit:cover}
+.person{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #e7e8ec}
+.msg{max-width:75%;padding:8px 10px;border-radius:8px;margin:6px 0;background:#f0f2f5}.msg.mine{margin-left:auto;background:#dbe7f2}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:15px;margin:0 0 10px;color:#2a5885}
+.badge{background:#f5c542;color:#000;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:bold}
+body.dark{background:#111;color:#eee}body.dark .side,body.dark .card{background:#1d1d1f;border-color:#333;color:#eee}
+body.dark .side a{color:#dbe7f2}body.dark .side a:hover{background:#2b2b2e}body.dark a{color:#8ab4e0}
+body.dark input,body.dark textarea,body.dark select{background:#2b2b2e;color:#eee;border-color:#444}
+body.dark .msg{background:#2b2b2e}body.dark .msg.mine{background:#294766}body.dark .comment,body.dark .person{border-color:#333}
+
+.auth{display:grid;grid-template-columns:1fr 320px;gap:28px;max-width:990px;margin:0 auto}
+.auth-promo h1{font-size:21px;font-weight:normal;color:#000;margin:18px 0 10px}
+.auth-promo p{font-size:14px;line-height:1.45;color:#333;max-width:560px}
+
+.ours{margin-top:24px;background:#fff;border:1px solid #d3d9de;border-radius:2px;padding:18px;display:flex;gap:18px;align-items:center;max-width:560px}
+.ours-swan{font-size:92px;line-height:1}.ours h3{margin:0 0 8px;font-size:20px;color:#2a5885}
+.ours p{margin:0;color:#333}.ours-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ours-tags span{background:#e5ebf1;color:#2a5885;border-radius:2px;padding:5px 9px}
+body.dark .ours{background:#1d1d1f;border-color:#333}body.dark .ours p{color:#eee}
+.phones{display:none}
+.phone{width:150px;height:300px;background:#111;border-radius:22px;padding:28px 8px 18px;box-shadow:0 2px 8px #bbb}
+.phone.white{background:#f5f5f5;border:1px solid #ddd}
+.phone-screen{background:#fff;height:100%;overflow:hidden;font-size:10px;color:#333}
+.phone-head{background:#4c75a3;color:#fff;padding:7px;font-weight:bold}
+.phone-post{padding:8px;border-bottom:1px solid #e7e8ec;line-height:1.35}
+.phone-photo{height:86px;background:linear-gradient(135deg,#8ab4e0,#f5c542);margin:6px 0}
+.auth-box{background:#fff;border:1px solid #d3d9de;border-radius:2px;padding:14px;margin-bottom:14px}
+.auth-box h2{text-align:center;color:#000;font-size:18px;font-weight:normal;margin:6px 0 4px}
+.auth-box .sub{text-align:center;color:#818c99;margin-bottom:14px}
+.birth{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+body.dark .auth-promo h1,body.dark .auth-promo p{color:#eee}
+body.dark .auth-box{background:#1d1d1f;border-color:#333}body.dark .auth-box h2{color:#eee}
+@media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
+@media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
+.profile{grid-template-columns:1fr}.bigava{width:100%;height:300px}.search{display:none}.topnav a.hide{display:none}}
+"""
+
+def page(title, body):
+    u = me()
+    unread = 0
+    if u:
+        unread = db().execute("SELECT COUNT(*) c FROM messages WHERE dst=? AND read=0", (u["id"],)).fetchone()["c"]
+        req = db().execute("SELECT COUNT(*) c FROM friends WHERE b=? AND status='req'", (u["id"],)).fetchone()["c"]
+    else:
+        req = 0
+    side = ""
+    if u:
+        side = f"""<nav class="side">
+        <a href="/id{u['id']}">Моя Страница</a><a href="/news">Мои Новости</a>
+        <a href="/friends">Мои Друзья{(' ('+str(req)+')') if req else ''}</a>
+        <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
+        <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
+        <a href="/groups">Мои Группы</a><a href="/bookmarks">Мои Закладки</a>
+        <a href="/people">Люди</a><a href="/settings">Настройки</a><a href="/logout">Выйти</a></nav>"""
+        top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a href="/logout">выйти</a>'
+    else:
+        side = ''
+        top = '<a href="/login">войти</a>'
+    return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | Влебедине</title>
+<style>{CSS}</style></head><body>
+<header class="header"><div class="header-in"><a class="logo" href="/"><b>В</b>лебедине</a>
+<form class="search" action="/people"><input name="q" placeholder="Поиск"></form>
+<nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">🦉<br>сова</button></nav></div></header>
+<div class="wrap">{side}<main>{body}</main></div>
+<script>if(localStorage.oldvkdark=='1')document.body.classList.add('dark')</script></body></html>"""
+
+def post_html(p):
+    u = me()
+    author = db().execute("SELECT * FROM users WHERE id=?", (p["author"],)).fetchone()
+    likes = db().execute("SELECT COUNT(*) c FROM likes WHERE post=?", (p["id"],)).fetchone()["c"]
+    comments = db().execute("SELECT * FROM comments WHERE post=? ORDER BY id", (p["id"],)).fetchall()
+    ch = ""
+    for c in comments:
+        cu = db().execute("SELECT * FROM users WHERE id=?", (c["author"],)).fetchone()
+        ch += f'<div class="comment">{ava(cu)}<div><a href="/id{cu["id"]}"><b>{esc(cu["name"])}</b></a> <span class="small">{when(c["created"])}</span><div class="post-text">{esc(c["text"])}</div></div></div>'
+    return f"""<div class="card"><div class="post">{ava(author)}<div class="post-main">
+    <a href="/id{author['id']}"><b>{esc(author['name'])}</b></a> <span class="small">{when(p['created'])}</span>
+    <div class="post-text">{esc(p['text'])}</div>
+    <div class="actions"><form method="post" action="/post/{p['id']}/like"><button>❤ {likes}</button></form>
+    <form method="post" action="/post/{p['id']}/bookmark"><button>Закладка</button></form></div>
+    {ch}<form method="post" action="/post/{p['id']}/comment"><input name="text" placeholder="Написать комментарий..." required></form>
+    </div></div></div>"""
+
+def save_file(f, kinds):
+    ext = os.path.splitext(f.filename or "")[1].lower().lstrip(".")
+    if ext not in kinds: return None
+    name = secrets.token_hex(10) + "." + ext
+    f.save(os.path.join(UP, name))
+    return name
+
+
+def auth_page(err=""):
+    days="".join(f'<option>{i}</option>' for i in range(1,32))
+    months="".join(f'<option>{m}</option>' for m in ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"])
+    years="".join(f'<option>{y}</option>' for y in range(2026,1929,-1))
+    errh=('<div class="err">'+esc(err)+'</div>') if err else ''
+    body=f"""<div class="auth"><section class="auth-promo">
+    <h1>Влебедине для мобильных устройств</h1>
+    <p>Оставайтесь в курсе новостей Ваших друзей, где бы Вы ни находились. Влебедине работает и на компьютере, и на телефоне.</p>
+    <div class="ours"><div class="ours-swan">🦢</div><div>
+    <h3>Влебедине</h3><p>Наша соцсеть в старом дизайне: друзья, стена, фотографии, сообщения, группы, музыка и видео. Без лишних фишек и без чужих названий.</p>
+    <div class="ours-tags"><span>Друзья</span><span>Стена</span><span>Фото</span><span>Музыка</span><span>Группы</span></div>
+    </div></div></section>
+    <aside><div class="auth-box">{errh}<form method="post" action="/login">
+    <input name="username" placeholder="Телефон или email" required>
+    <input type="password" name="password" placeholder="Пароль" required>
+    <button class="btn">Войти</button> <a href="/register">Забыли пароль?</a></form></div>
+    <div class="auth-box"><h2>Впервые Влебедине?</h2><div class="sub">Моментальная регистрация</div>
+    <form method="post" action="/register">
+    <input name="name" placeholder="Ваше имя" required>
+    <input name="surname" placeholder="Ваша фамилия" required>
+    <label class="small">Дата рождения</label><div class="birth">
+    <select name="bday"><option>День</option>{days}</select>
+    <select name="bmonth"><option>Месяц</option>{months}</select>
+    <select name="byear"><option>Год</option>{years}</select></div>
+    <input name="username" placeholder="Телефон или email" required>
+    <input type="password" name="password" placeholder="Пароль" required>
+    <button class="btn">Зарегистрироваться</button></form></div></aside></div>"""
+    return page("Добро пожаловать", body)
+
+@app.route("/")
+def index():
+    u = me()
+    if u: return redirect(f"/id{u['id']}")
+    return auth_page()
+
+@app.route("/register", methods=["GET","POST"])
+def register():
+    err = ""
+    if request.method == "POST":
+        name = (request.form.get("name","").strip() + " " + request.form.get("surname","").strip()).strip()
+        username = request.form.get("username","").strip().lower()
+        pw = request.form.get("password","")
+        if not name or not username or len(pw) < 4:
+            err = "Заполни имя, логин и пароль от 4 знаков."
+        elif db().execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
+            err = "Такой логин уже занят."
+        else:
+            first = db().execute("SELECT COUNT(*) c FROM users").fetchone()["c"] == 0
+            cur = db().execute("INSERT INTO users(username,name,pass,admin,created) VALUES(?,?,?,?,?)",
+                (username, name, generate_password_hash(pw), 1 if first else 0, int(time.time())))
+            db().commit(); session["uid"] = cur.lastrowid
+            return redirect(f"/id{cur.lastrowid}")
+    return auth_page(err)
+
+@app.route("/login", methods=["GET","POST"])
+def login():
+    err = ""
+    if request.method == "POST":
+        u = db().execute("SELECT * FROM users WHERE username=?", (request.form.get("username","").strip().lower(),)).fetchone()
+        if u and check_password_hash(u["pass"], request.form.get("password","")):
+            session["uid"] = u["id"]; return redirect(f"/id{u['id']}")
+        err = "Неправильный логин или пароль."
+    return auth_page(err)
+
+@app.route("/logout")
+def logout():
+    session.clear(); return redirect("/login")
+
+@app.route("/id<int:uid>")
+@login_required
+def profile(uid):
+    u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not p: abort(404)
+    posts = db().execute("SELECT * FROM posts WHERE wall_user=? ORDER BY id DESC", (uid,)).fetchall()
+    friends = db().execute("""SELECT users.* FROM friends JOIN users ON users.id=CASE WHEN friends.a=? THEN friends.b ELSE friends.a END
+        WHERE (friends.a=? OR friends.b=?) AND friends.status='ok' LIMIT 12""", (uid,uid,uid)).fetchall()
+    photos = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC LIMIT 8", (uid,)).fetchall()
+    rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", (u["id"],uid,uid,u["id"])).fetchone()
+    if u["id"] == uid:
+        act = '<a class="btn light" href="/settings">Редактировать</a>'
+    elif rel and rel["status"] == "ok":
+        act = f'<a class="btn" href="/messages/{uid}">Написать сообщение</a>'
+    elif rel:
+        act = '<span class="small">Заявка отправлена</span>'
+    else:
+        act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
+    fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
+    ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
+    body = f"""<div class="profile"><div><div class="card">{ava(p,"bigava")}
+    <p>{act}</p></div><div class="card"><h2>Друзья</h2>{fr}</div></div>
+    <div><div class="card"><h1>{esc(p['name'])} {'<span class="badge">Основатель</span>' if p['admin'] else ''}</h1>
+    <p>{esc(p['status'])}</p><p class="small">{esc(p['city'])} {esc(p['relation'])}</p>
+    <p class="small">@{esc(p['username'])} · в сети с {when(p['created'])}</p></div>
+    {('<div class="card"><h2>Фотографии</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
+    <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у вас нового?" required></textarea>
+    <button class="btn">Опубликовать</button></form></div>
+    {''.join(post_html(x) for x in posts) or '<div class="card">На стене пока пусто</div>'}</div></div>"""
+    return page(p["name"], body)
+
+@app.route("/wall/<int:uid>", methods=["POST"])
+@login_required
+def wall(uid):
+    text = request.form.get("text","").strip()
+    if text:
+        db().execute("INSERT INTO posts(author,wall_user,text,created) VALUES(?,?,?,?)", (me()["id"],uid,text,int(time.time()))); db().commit()
+    return redirect(f"/id{uid}")
+
+@app.route("/post/<int:pid>/like", methods=["POST"])
+@login_required
+def like(pid):
+    u = me()
+    old = db().execute("SELECT * FROM likes WHERE post=? AND user=?", (pid,u["id"])).fetchone()
+    if old: db().execute("DELETE FROM likes WHERE post=? AND user=?", (pid,u["id"]))
+    else: db().execute("INSERT INTO likes(post,user) VALUES(?,?)", (pid,u["id"]))
+    db().commit(); return redirect(request.referrer or "/news")
+
+@app.route("/post/<int:pid>/comment", methods=["POST"])
+@login_required
+def comment(pid):
+    text = request.form.get("text","").strip()
+    if text:
+        db().execute("INSERT INTO comments(post,author,text,created) VALUES(?,?,?,?)", (pid,me()["id"],text,int(time.time()))); db().commit()
+    return redirect(request.referrer or "/news")
+
+@app.route("/post/<int:pid>/bookmark", methods=["POST"])
+@login_required
+def bookmark(pid):
+    db().execute("INSERT OR IGNORE INTO bookmarks(user,post) VALUES(?,?)", (me()["id"],pid)); db().commit()
+    return redirect(request.referrer or "/bookmarks")
+
+@app.route("/bookmarks")
+@login_required
+def bookmarks():
+    posts = db().execute("SELECT posts.* FROM bookmarks JOIN posts ON posts.id=bookmarks.post WHERE bookmarks.user=? ORDER BY posts.id DESC", (me()["id"],)).fetchall()
+    return page("Закладки", "<div class='card'><h1>Мои Закладки</h1></div>" + ("".join(post_html(p) for p in posts) or "<div class='card'>Пока пусто</div>"))
+
+@app.route("/news")
+@login_required
+def news():
+    posts = db().execute("SELECT * FROM posts ORDER BY id DESC LIMIT 50").fetchall()
+    return page("Новости", "<div class='card'><h1>Мои Новости</h1></div>" + ("".join(post_html(p) for p in posts) or "<div class='card'>Пока нет новостей</div>"))
+
+@app.route("/people")
+@login_required
+def people():
+    q = request.args.get("q","").strip()
+    rows = db().execute("SELECT * FROM users WHERE name LIKE ? OR username LIKE ? ORDER BY id", (f"%{q}%",f"%{q}%")).fetchall()
+    body = "<div class='card'><h1>Люди</h1><form><input name='q' value='"+esc(q)+"' placeholder='Поиск людей'><button class='btn'>Найти</button></form>"
+    body += "".join(f'<div class="person">{ava(u)}<div><a href="/id{u["id"]}"><b>{esc(u["name"])}</b></a><div class="small">@{esc(u["username"])} {esc(u["city"])}</div></div></div>' for u in rows)
+    return page("Люди", body + "</div>")
+
+@app.route("/friend/<int:uid>", methods=["POST"])
+@login_required
+def friend(uid):
+    u = me()
+    if uid != u["id"]:
+        db().execute("INSERT OR IGNORE INTO friends(a,b,status) VALUES(?,?,'req')", (u["id"],uid)); db().commit()
+    return redirect(f"/id{uid}")
+
+@app.route("/friends")
+@login_required
+def friends():
+    u = me()
+    reqs = db().execute("SELECT users.* FROM friends JOIN users ON users.id=friends.a WHERE friends.b=? AND friends.status='req'", (u["id"],)).fetchall()
+    rows = db().execute("""SELECT users.* FROM friends JOIN users ON users.id=CASE WHEN friends.a=? THEN friends.b ELSE friends.a END
+        WHERE (friends.a=? OR friends.b=?) AND friends.status='ok'""", (u["id"],u["id"],u["id"])).fetchall()
+    body = "<div class='card'><h1>Мои Друзья</h1>"
+    if reqs:
+        body += "<h2>Заявки в друзья</h2>" + "".join(
+            f'<div class="person">{ava(r)}<a href="/id{r["id"]}">{esc(r["name"])}</a><form method="post" action="/friend/{r["id"]}/accept"><button class="btn">Принять</button></form></div>' for r in reqs)
+    body += "".join(f'<div class="person">{ava(r)}<a href="/id{r["id"]}">{esc(r["name"])}</a></div>' for r in rows) or "<p>Пока нет друзей</p>"
+    return page("Друзья", body + "</div>")
+
+@app.route("/friend/<int:uid>/accept", methods=["POST"])
+@login_required
+def friend_accept(uid):
+    db().execute("UPDATE friends SET status='ok' WHERE a=? AND b=?", (uid,me()["id"])); db().commit()
+    return redirect("/friends")
+
+@app.route("/messages")
+@login_required
+def messages():
+    u = me()
+    rows = db().execute("""SELECT users.*, MAX(messages.id) mid FROM messages
+        JOIN users ON users.id=CASE WHEN messages.frm=? THEN messages.dst ELSE messages.frm END
+        WHERE messages.frm=? OR messages.dst=? GROUP BY users.id ORDER BY mid DESC""", (u["id"],u["id"],u["id"])).fetchall()
+    body = "<div class='card'><h1>Мои Сообщения</h1>" + "".join(
+        f'<div class="person">{ava(r)}<a href="/messages/{r["id"]}">{esc(r["name"])}</a></div>' for r in rows)
+    if not rows: body += "<p>Пока нет сообщений. Найди человека в разделе Люди.</p>"
+    return page("Сообщения", body + "</div>")
+
+@app.route("/messages/<int:uid>", methods=["GET","POST"])
+@login_required
+def dialog(uid):
+    u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not p: abort(404)
+    if request.method == "POST":
+        text = request.form.get("text","").strip()
+        if text:
+            db().execute("INSERT INTO messages(frm,dst,text,created) VALUES(?,?,?,?)", (u["id"],uid,text,int(time.time()))); db().commit()
+        return redirect(f"/messages/{uid}")
+    db().execute("UPDATE messages SET read=1 WHERE frm=? AND dst=?", (uid,u["id"])); db().commit()
+    rows = db().execute("SELECT * FROM messages WHERE (frm=? AND dst=?) OR (frm=? AND dst=?) ORDER BY id", (u["id"],uid,uid,u["id"])).fetchall()
+    body = f"<div class='card'><h1>{esc(p['name'])}</h1>" + "".join(
+        f'<div class="msg{" mine" if m["frm"]==u["id"] else ""}">{esc(m["text"])}<div class="small">{when(m["created"])}</div></div>' for m in rows)
+    body += f'<form method="post"><textarea name="text" placeholder="Написать сообщение..." required></textarea><button class="btn">Отправить</button></form></div>'
+    return page("Сообщения", body)
+
+@app.route("/photos", methods=["GET","POST"])
+@login_required
+def photos():
+    u = me()
+    if request.method == "POST":
+        name = save_file(request.files.get("photo"), {"jpg","jpeg","png","gif","webp"})
+        if name:
+            db().execute("INSERT INTO photos(user,file,created) VALUES(?,?,?)", (u["id"],name,int(time.time()))); db().commit()
+        return redirect("/photos")
+    rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
+    body = """<div class="card"><h1>Мои Фотографии</h1><form method="post" enctype="multipart/form-data">
+    <input type="file" name="photo" accept="image/*" required><button class="btn">Загрузить фотографию</button></form></div><div class="grid">"""
+    body += "".join(f'<div class="card"><img src="/static/uploads_oldvk/{esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
+    return page("Фотографии", body + "</div>")
+
+@app.route("/photos/<int:pid>/avatar", methods=["POST"])
+@login_required
+def photo_avatar(pid):
+    r = db().execute("SELECT * FROM photos WHERE id=? AND user=?", (pid,me()["id"])).fetchone()
+    if r:
+        db().execute("UPDATE users SET avatar=? WHERE id=?", (r["file"],me()["id"])); db().commit()
+    return redirect(f"/id{me()['id']}")
+
+@app.route("/audios", methods=["GET","POST"])
+@login_required
+def audios():
+    u = me()
+    if request.method == "POST":
+        name = save_file(request.files.get("file"), {"mp3","ogg","wav","m4a"})
+        if name:
+            db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)",
+                (u["id"],"audio",name,request.form.get("title","Аудиозапись"),int(time.time()))); db().commit()
+        return redirect("/audios")
+    rows = db().execute("SELECT * FROM media WHERE kind='audio' ORDER BY id DESC").fetchall()
+    body = """<div class="card"><h1>Мои Аудиозаписи</h1><form method="post" enctype="multipart/form-data">
+    <input name="title" placeholder="Название"><input type="file" name="file" accept="audio/*" required>
+    <button class="btn">Загрузить аудио</button></form></div>"""
+    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="/static/uploads_oldvk/{esc(r["file"])}"></audio></div>' for r in rows)
+    return page("Аудиозаписи", body)
+
+@app.route("/videos", methods=["GET","POST"])
+@login_required
+def videos():
+    u = me()
+    if request.method == "POST":
+        name = save_file(request.files.get("file"), {"mp4","webm","mov"})
+        if name:
+            db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)",
+                (u["id"],"video",name,request.form.get("title","Видеозапись"),int(time.time()))); db().commit()
+        return redirect("/videos")
+    rows = db().execute("SELECT * FROM media WHERE kind='video' ORDER BY id DESC").fetchall()
+    body = """<div class="card"><h1>Мои Видеозаписи</h1><form method="post" enctype="multipart/form-data">
+    <input name="title" placeholder="Название"><input type="file" name="file" accept="video/*" required>
+    <button class="btn">Загрузить видео</button></form></div>"""
+    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>' for r in rows)
+    return page("Видеозаписи", body)
+
+@app.route("/groups", methods=["GET","POST"])
+@login_required
+def groups():
+    u = me()
+    if request.method == "POST":
+        name = (request.form.get("name","").strip() + " " + request.form.get("surname","").strip()).strip()
+        if name:
+            cur = db().execute("INSERT INTO groups(name,descr,owner,created) VALUES(?,?,?,?)",
+                (name,request.form.get("descr",""),u["id"],int(time.time())))
+            db().execute("INSERT INTO group_members(group_id,user) VALUES(?,?)", (cur.lastrowid,u["id"])); db().commit()
+            return redirect(f"/group/{cur.lastrowid}")
+    rows = db().execute("SELECT * FROM groups ORDER BY id DESC").fetchall()
+    body = """<div class="card"><h1>Мои Группы</h1><form method="post"><input name="name" placeholder="Название группы" required>
+    <textarea name="descr" placeholder="Описание"></textarea><button class="btn">Создать группу</button></form></div>"""
+    body += "".join(f'<div class="card"><a href="/group/{r["id"]}"><b>{esc(r["name"])}</b></a><p>{esc(r["descr"])}</p></div>' for r in rows)
+    return page("Группы", body)
+
+@app.route("/group/<int:gid>", methods=["GET","POST"])
+@login_required
+def group(gid):
+    u = me(); gr = db().execute("SELECT * FROM groups WHERE id=?", (gid,)).fetchone()
+    if not gr: abort(404)
+    if request.method == "POST":
+        if request.form.get("join"):
+            db().execute("INSERT OR IGNORE INTO group_members(group_id,user) VALUES(?,?)", (gid,u["id"])); db().commit()
+        else:
+            text = request.form.get("text","").strip()
+            if text:
+                db().execute("INSERT INTO posts(author,group_id,text,created) VALUES(?,?,?,?)", (u["id"],gid,text,int(time.time()))); db().commit()
+        return redirect(f"/group/{gid}")
+    member = db().execute("SELECT * FROM group_members WHERE group_id=? AND user=?", (gid,u["id"])).fetchone()
+    posts = db().execute("SELECT * FROM posts WHERE group_id=? ORDER BY id DESC", (gid,)).fetchall()
+    body = f"<div class='card'><h1>{esc(gr['name'])}</h1><p>{esc(gr['descr'])}</p>"
+    if not member:
+        body += '<form method="post"><button class="btn" name="join" value="1">Вступить в группу</button></form>'
+    body += f"""</div><div class="card"><form method="post"><textarea name="text" placeholder="Написать на стене группы" required></textarea>
+    <button class="btn">Опубликовать</button></form></div>""" + "".join(post_html(p) for p in posts)
+    return page(gr["name"], body)
+
+@app.route("/settings", methods=["GET","POST"])
+@login_required
+def settings():
+    u = me()
+    if request.method == "POST":
+        avatar = u["avatar"]
+        f = request.files.get("avatar")
+        if f and f.filename:
+            name = save_file(f, {"jpg","jpeg","png","gif","webp"})
+            if name: avatar = name
+        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,avatar=? WHERE id=?",
+            (request.form.get("name",u["name"]),request.form.get("status",""),request.form.get("city",""),
+             request.form.get("relation",""),avatar,u["id"])); db().commit()
+        return redirect(f"/id{u['id']}")
+    body = f"""<div class="card"><h1>Настройки</h1><form method="post" enctype="multipart/form-data">
+    <label>Имя и фамилия</label><input name="name" value="{esc(u['name'])}">
+    <label>Статус</label><input name="status" value="{esc(u['status'])}">
+    <label>Город</label><input name="city" value="{esc(u['city'])}">
+    <label>Семейное положение</label><input name="relation" value="{esc(u['relation'])}">
+    <label>Фотография профиля</label><input type="file" name="avatar" accept="image/*">
+    <button class="btn">Сохранить</button></form></div>"""
+    return page("Настройки", body)
+
+@app.route("/static/uploads_oldvk/<path:name>")
+def uploaded(name):
+    return send_from_directory(UP, name)
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8765)
