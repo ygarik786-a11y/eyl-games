@@ -688,8 +688,14 @@ def settings():
         return redirect(f"/id{u['id']}")
     others = db().execute("SELECT id,name FROM users WHERE id<>? ORDER BY id", (u["id"],)).fetchall()
     partner_opts = '<option value="0">— никого —</option>' + "".join(f'<option value="{x["id"]}" {"selected" if u["relation_partner"]==x["id"] else ""}>{esc(x["name"])}</option>' for x in others)
-    body = f"""<div class="card"><h1>Настройки</h1><form method="post" enctype="multipart/form-data">
-    <label>Имя и фамилия</label><input name="name" value="{esc(u['name'])}">
+    body = f"""<div class="card"><p><b style="background:#e8edf2;padding:6px 12px">Настройки</b> &nbsp; Приватность &nbsp; Безопасность &nbsp; Чёрный список &nbsp; Голоса</p>
+    <h2>Изменить пароль</h2><form method="post" action="/settings/password">
+    <label>Старый пароль:</label><input type="password" name="old" required>
+    <label>Новый пароль:</label><input type="password" name="new" required>
+    <label>Повторите пароль:</label><input type="password" name="new2" required>
+    <button class="btn light">Изменить пароль</button></form>
+    <hr><h2>Изменить имя</h2><form method="post" enctype="multipart/form-data">
+    <label>Ваше имя и фамилия:</label><input name="name" value="{esc(u['name'])}">
     <label>Статус</label><input name="status" value="{esc(u['status'])}">
     <label>Город</label><input name="city" value="{esc(u['city'])}">
     <label>Семейное положение</label><input name="relation" value="{esc(u['relation'])}">
@@ -705,20 +711,19 @@ def settings():
     <label>Языки</label><input name="langs" value="{esc(u['langs'])}" placeholder="Русский, Українська">
     <label>Фотография профиля</label><input type="file" name="avatar" accept="image/*">
     <button class="btn">Сохранить</button></form>
-    <hr><h2>Изменить пароль</h2><form method="post" action="/settings/password">
-    <label>Старый пароль</label><input type="password" name="old" required>
-    <label>Новый пароль</label><input type="password" name="new" required>
-    <label>Повторите пароль</label><input type="password" name="new2" required>
-    <button class="btn light">Изменить пароль</button></form>
     <hr><h2>Адрес Вашей страницы</h2><p class="small">Адрес страницы: eriksocial.alwaysdata.net/id{u['id']}</p>
     <hr><h2>Отображение пунктов меню</h2>
     <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Друзья</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Фотографии</label><br>
     <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Видеозаписи</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Аудиозаписи</label><br>
     <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Сообщения</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Группы</label><br>
     <label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Новости</label><br><label style="display:block;margin:4px 0"><input type="checkbox" checked style="width:auto"> Мои Закладки</label>
+    <hr><h2>Адрес Вашей электронной почты</h2><p class="small">Текущий адрес: {esc(u['username'])}</p><label>Новый адрес:</label><input><button class="btn light">Сохранить адрес</button>
     <hr><h2>Региональные настройки</h2><label>Часовой пояс</label><select><option>Europe/Kiev</option><option>GMT+3</option></select>
     <label>Язык</label><p>Русский · Українська · English</p>
-    <label>Тема оформления</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
+    <label>Тема оформления</label><p><label style="display:block"><input type="radio" name="theme" style="width:auto" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark')"> Светлая</label>
+    <label style="display:block"><input type="radio" name="theme" style="width:auto" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark')"> Тёмная</label>
+    <label style="display:block"><input type="radio" name="theme" style="width:auto"> Как в системе</label></p><p class="small">«Как в системе» — светлая или тёмная, как настроено на устройстве.</p>
+    <h2>Письма</h2><label style="display:block"><input type="checkbox" checked style="width:auto"> Присылать редкие письма-напоминания, если я давно не заходил(а)</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
     <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div>"""
     return page("Настройки", body)
 
