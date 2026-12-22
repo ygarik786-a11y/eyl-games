@@ -839,17 +839,17 @@ def admin_panel():
         <td>{esc(x['name'])}</td><td><a href="mailto:{esc(x['username'])}">{esc(x['username'])}</a></td><td>{role}</td><td>{cnt}</td>
         <td><form method="post" action="/admin/coins/{x['id']}" style="display:flex;gap:6px;margin-bottom:6px"><input name="coins" type="number" min="0" value="{x['coins'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Лебединки</button></form><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
     html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пользователи — Админка Влебедине</title>
-    <style>body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f0f0f1;color:#3c434a;font-size:14px}}
+    <style>body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#000;color:#fff;font-size:14px}}
     .wp-top{{height:36px;background:#1d2327;color:#eee;display:flex;align-items:center;gap:18px;padding:0 14px}} .wp-top a{{color:#eee;text-decoration:none}}
     .wp-wrap{{display:flex;min-height:calc(100vh - 36px)}} .wp-side{{width:180px;background:#1d2327;color:#eee;padding:10px 0;flex:none}}
     .wp-side a{{display:block;color:#eee;text-decoration:none;padding:9px 14px}} .wp-side a.on{{background:#2271b1}} .wp-side a:hover{{background:#2c3338}}
     .wp-main{{flex:1;padding:22px;min-width:0}} h1{{font-size:24px;font-weight:400;margin:0 0 14px}}
     .wp-tools{{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}} select,input{{padding:5px;border:1px solid #8c8f94;border-radius:3px;background:#fff}}
     .wp-btn{{background:#2271b1;color:#fff;border:1px solid #2271b1;border-radius:3px;padding:6px 12px;cursor:pointer}}
-    table{{width:100%;border-collapse:collapse;background:#fff;border:1px solid #c3c4c7}} th,td{{text-align:left;padding:10px;border-bottom:1px solid #dcdcde;vertical-align:top}}
+    table{{width:100%;border-collapse:collapse;background:#111;border:1px solid #444;color:#fff}} th,td{{text-align:left;padding:10px;border-bottom:1px solid #333;vertical-align:top}}
     th{{font-weight:600}} .ava{{width:32px;height:32px;object-fit:cover;vertical-align:middle}} .wp-actions{{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}}
     .wp-actions button{{background:none;border:0;color:#2271b1;cursor:pointer;padding:0}} .wp-actions .wp-del{{color:#b32d2e}}
-    .wp-stats{{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}} .wp-stat{{background:#fff;border:1px solid #c3c4c7;border-left:4px solid #2271b1;padding:12px 18px}} .wp-stat b{{font-size:24px}}
+    .wp-stats{{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}} .wp-stat{{background:#111;border:1px solid #444;color:#fff;border-left:4px solid #2271b1;padding:12px 18px}} .wp-stat b{{font-size:24px}}
     @media(max-width:760px){{.wp-side{{width:54px}} .wp-side a{{font-size:0;padding:12px}} .wp-main{{padding:12px}} table{{display:block;overflow-x:auto}}}}
     </style></head><body>
     <div class="wp-top"><b>🦢 Влебедине</b><a href="/">+ На сайт</a><span style="margin-left:auto">Привет, {esc(u['name'])}</span></div>
@@ -863,13 +863,13 @@ def admin_panel():
     <select><option>Изменить роль на…</option><option>Администратор</option><option>Пользователь</option></select><button class="wp-btn">Изменить</button>
     <span style="margin-left:auto">{len(users)} элемент(ов)</span></div>
     <h2>💬 Переписки пользователей</h2>
-    {''.join(f'<div style="background:#fff;border:1px solid #c3c4c7;padding:8px 12px;margin-bottom:6px"><b>{esc(m["sender"])}</b> → <b>{esc(m["receiver"])}</b> <span style="color:#646970">{when(m["created"])}</span><br>{esc(m["text"])}</div>' for m in db().execute("SELECT messages.*, a.name sender, b.name receiver FROM messages JOIN users a ON a.id=messages.frm JOIN users b ON b.id=messages.dst ORDER BY messages.id DESC LIMIT 100").fetchall()) or '<p>Переписок пока нет</p>'}
+    {''.join(f'<div style="background:#111;border:1px solid #444;color:#fff;padding:8px 12px;margin-bottom:6px"><b>{esc(m["sender"])}</b> → <b>{esc(m["receiver"])}</b> <span style="color:#646970">{when(m["created"])}</span><br>{esc(m["text"])}</div>' for m in db().execute("SELECT messages.*, a.name sender, b.name receiver FROM messages JOIN users a ON a.id=messages.frm JOIN users b ON b.id=messages.dst ORDER BY messages.id DESC LIMIT 100").fetchall()) or '<p>Переписок пока нет</p>'}
     <h2>🎁 Подарки</h2>
     <form method="post" action="/admin/gifts/add" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
     <input name="gift" placeholder="Эмодзи подарка, например 🦄" style="padding:6px">
     <input name="name" placeholder="Название подарка" style="padding:6px">
     <button class="wp-btn">Добавить подарок</button></form>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:8px 12px;font-size:24px">{esc(r["gift"])} <span style="font-size:13px">{esc(r["name"])}</span></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{esc(r["gift"])} <span style="font-size:13px">{esc(r["name"])}</span></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
     <table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
     </main></div></body></html>"""
     return html
