@@ -589,8 +589,7 @@ def photos():
             db().execute("INSERT INTO photos(user,file,created) VALUES(?,?,?)", (u["id"],name,int(time.time()))); db().commit()
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
-    body = """<div class="card"><h1>Мои Фотографии</h1><form method="post" enctype="multipart/form-data">
-    <input type="file" name="photo" accept="image/*" required><button class="btn">Загрузить фотографию</button></form></div><div class="grid">"""
+    body = """<div class="card"><h1>Мои Фотографии</h1><p class="small">Фотографии загружай через Telegram-бота «Влебедине» 🦢</p></div><div class="grid">"""
     body += "".join(f'<div class="card"><img src="/static/uploads_oldvk/{esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
@@ -613,9 +612,7 @@ def audios():
                 (u["id"],"audio",name,request.form.get("title","Аудиозапись"),int(time.time()))); db().commit()
         return redirect("/audios")
     rows = db().execute("SELECT * FROM media WHERE kind='audio' ORDER BY id DESC").fetchall()
-    body = """<div class="card"><h1>Мои Аудиозаписи</h1><form method="post" enctype="multipart/form-data">
-    <input name="title" placeholder="Название"><input type="file" name="file" accept="audio/*" required>
-    <button class="btn">Загрузить аудио</button></form></div>"""
+    body = """<div class="card"><h1>Мои Аудиозаписи</h1><p class="small">Музыку загружай через Telegram-бота «Влебедине» 🦢</p></div>"""
     body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="/static/uploads_oldvk/{esc(r["file"])}"></audio></div>' for r in rows)
     return page("Аудиозаписи", body)
 
@@ -630,9 +627,7 @@ def videos():
                 (u["id"],"video",name,request.form.get("title","Видеозапись"),int(time.time()))); db().commit()
         return redirect("/videos")
     rows = db().execute("SELECT * FROM media WHERE kind='video' ORDER BY id DESC").fetchall()
-    body = """<div class="card"><h1>Мои Видеозаписи</h1><form method="post" enctype="multipart/form-data">
-    <input name="title" placeholder="Название"><input type="file" name="file" accept="video/*" required>
-    <button class="btn">Загрузить видео</button></form></div>"""
+    body = """<div class="card"><h1>Мои Видеозаписи</h1><p class="small">Видео загружай через Telegram-бота «Влебедине» 🦢</p></div>"""
     body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="/static/uploads_oldvk/{esc(r["file"])}"></video></div>' for r in rows)
     return page("Видеозаписи", body)
 
@@ -901,7 +896,7 @@ def bot_upload():
     if kind == "gift":
         db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (title, title))
     else:
-        db().execute("INSERT INTO media(owner,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, name, title, int(time.time())))
+        db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, name, title, int(time.time())))
     db().commit()
     return {"ok": True, "file": name}
 
