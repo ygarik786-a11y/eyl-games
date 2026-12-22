@@ -139,7 +139,7 @@ textarea{min-height:64px;resize:vertical}.small{color:#818c99;font-size:11.5px}.
 .ava.noava{font-size:20px}.post{display:flex;gap:10px}.post-main{flex:1;min-width:0}.post-text{white-space:pre-wrap;word-wrap:break-word;margin:6px 0}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.actions button{background:none;border:0;color:#2a5885;cursor:pointer;font-family:Tahoma;padding:0}
 .comment{display:flex;gap:8px;margin-top:10px;border-top:1px solid #e7e8ec;padding-top:8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid img{width:100%;height:150px;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.grid img{width:100%;height:150px;object-fit:cover}
 .person{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #e7e8ec}
 .msg{max-width:75%;padding:8px 10px;border-radius:8px;margin:6px 0;background:#f0f2f5}.msg.mine{margin-left:auto;background:#dbe7f2}
 h1{font-size:20px;margin:0 0 8px}h2{font-size:15px;margin:0 0 10px;color:#2a5885}
@@ -430,7 +430,7 @@ def profile(uid):
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;height:52px;line-height:52px;display:block">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;flex:0 0 64px;width:64px;height:64px;line-height:64px;display:block;border-radius:12px;overflow:hidden">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
     <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     {online_html}<div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
@@ -493,7 +493,7 @@ def gifts_page(uid=None):
     u = me(); owner = db().execute("SELECT * FROM users WHERE id=?", (uid or u["id"],)).fetchone() or u
     rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC", (owner["id"],)).fetchall()
     cards="".join(f'<div style="background:#222;border:1px solid #444;border-radius:10px;padding:10px;text-align:center"><div style="font-size:64px">{gift_html(g["gift"],96)}</div><div class="small">{"Анонимный подарок" if g["anon"] else "от "+esc(g["sender"])}</div><div class="small">{when(g["created"])}</div></div>' for g in rows)
-    body=f"<div class='card'><h1>🎁 Подарки — {esc(owner['name'])} ({len(rows)})</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px'>{cards or '<p class=small>Пока подарков нет</p>'}</div></div>"
+    body=f"<div class='card'><h1>🎁 Подарки — {esc(owner['name'])} ({len(rows)})</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px'>{cards or '<p class=small>Пока подарков нет</p>'}</div></div>"
     return page("Подарки", body)
 
 @app.route("/gifts/<int:uid>", methods=["GET","POST"])
