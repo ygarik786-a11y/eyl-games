@@ -721,22 +721,42 @@ def admin_panel():
     groups = db().execute("SELECT COUNT(*) c FROM groups").fetchone()["c"]
     rows = ""
     for x in users:
-        rows += f"""<div style="display:flex;gap:14px;align-items:center;padding:14px 6px;border-bottom:1px solid #333;flex-wrap:wrap">{ava(x)}
-        <div style="flex:1;min-width:180px"><a href="/id{x['id']}" style="font-size:16px"><b>{esc(x['name'])}</b></a> {'✓' if x['verified'] else ''}
-        <div class="small">id{x['id']} · {esc(x['username'])} · {'👑 основатель / администратор' if x['admin'] else 'пользователь'} · рейтинг {x['rating'] or 0}%</div></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:90px;margin:0"><button class="btn">Рейтинг %</button></form>
-        <form method="post" action="/admin/verified/{x['id']}"><button class="btn light">{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
-        <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
-        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div></div>"""
-    body = f"""<div class="card"><h1>👑 Админка Влебедине</h1>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center">
-    <div style="background:#4c75a3;color:#fff;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{len(users)}</div>Людей</div>
-    <div style="background:#f5c542;color:#000;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{posts}</div>Постов</div>
-    <div style="background:#2b2b2e;color:#fff;border-radius:6px;padding:16px"><div style="font-size:30px;font-weight:bold">{groups}</div>Групп</div></div>
-    <p class="small">Здесь ты главный: галочки ✓, рейтинг в процентах и администраторы — всё кнопками ниже.</p></div>
-    <div class="card"><h2>Люди</h2>{rows or '<p>Пока никого нет.</p>'}</div>"""
-    return page("Админка", body)
+        cnt = db().execute("SELECT COUNT(*) c FROM posts WHERE author=?", (x["id"],)).fetchone()["c"]
+        role = "Администратор" if x["admin"] else "Пользователь"
+        rows += f"""<tr><td><input type="checkbox" style="width:auto"></td>
+        <td>{ava(x)} <a href="/id{x['id']}"><b>{esc(x['name'])}</b></a> {'✓' if x['verified'] else ''}<div class="wp-actions">
+        <form method="post" action="/admin/verified/{x['id']}"><button>{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
+        <form method="post" action="/admin/toggle/{x['id']}"><button>{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
+        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="wp-del">Удалить</button></form></div></td>
+        <td>{esc(x['name'])}</td><td><a href="mailto:{esc(x['username'])}">{esc(x['username'])}</a></td><td>{role}</td><td>{cnt}</td>
+        <td><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
+    html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пользователи — Админка Влебедине</title>
+    <style>body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f0f0f1;color:#3c434a;font-size:14px}}
+    .wp-top{{height:36px;background:#1d2327;color:#eee;display:flex;align-items:center;gap:18px;padding:0 14px}} .wp-top a{{color:#eee;text-decoration:none}}
+    .wp-wrap{{display:flex;min-height:calc(100vh - 36px)}} .wp-side{{width:180px;background:#1d2327;color:#eee;padding:10px 0;flex:none}}
+    .wp-side a{{display:block;color:#eee;text-decoration:none;padding:9px 14px}} .wp-side a.on{{background:#2271b1}} .wp-side a:hover{{background:#2c3338}}
+    .wp-main{{flex:1;padding:22px;min-width:0}} h1{{font-size:24px;font-weight:400;margin:0 0 14px}}
+    .wp-tools{{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}} select,input{{padding:5px;border:1px solid #8c8f94;border-radius:3px;background:#fff}}
+    .wp-btn{{background:#2271b1;color:#fff;border:1px solid #2271b1;border-radius:3px;padding:6px 12px;cursor:pointer}}
+    table{{width:100%;border-collapse:collapse;background:#fff;border:1px solid #c3c4c7}} th,td{{text-align:left;padding:10px;border-bottom:1px solid #dcdcde;vertical-align:top}}
+    th{{font-weight:600}} .ava{{width:32px;height:32px;object-fit:cover;vertical-align:middle}} .wp-actions{{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}}
+    .wp-actions button{{background:none;border:0;color:#2271b1;cursor:pointer;padding:0}} .wp-actions .wp-del{{color:#b32d2e}}
+    .wp-stats{{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}} .wp-stat{{background:#fff;border:1px solid #c3c4c7;border-left:4px solid #2271b1;padding:12px 18px}} .wp-stat b{{font-size:24px}}
+    @media(max-width:760px){{.wp-side{{width:54px}} .wp-side a{{font-size:0;padding:12px}} .wp-main{{padding:12px}} table{{display:block;overflow-x:auto}}}}
+    </style></head><body>
+    <div class="wp-top"><b>🦢 Влебедине</b><a href="/">+ На сайт</a><span style="margin-left:auto">Привет, {esc(u['name'])}</span></div>
+    <div class="wp-wrap"><nav class="wp-side">
+    <a href="/admin">🏠 Консоль</a><a href="/news">📌 Записи</a><a href="/photos">🖼 Медиафайлы</a><a href="/groups">📄 Группы</a>
+    <a href="/messages">💬 Сообщения</a><a class="on" href="/admin">👥 Пользователи</a><a href="/settings">⚙ Настройки</a><a href="/id{u['id']}">👤 Моя страница</a>
+    </nav><main class="wp-main"><h1>Пользователи</h1>
+    <div class="wp-stats"><div class="wp-stat"><b>{len(users)}</b><br>Людей</div><div class="wp-stat"><b>{posts}</b><br>Записей</div><div class="wp-stat"><b>{groups}</b><br>Групп</div></div>
+    <p>Все ({len(users)}) | Администратор ({sum(1 for x in users if x['admin'])})</p>
+    <div class="wp-tools"><select><option>Групповые действия</option><option>Удалить</option></select><button class="wp-btn">Применить</button>
+    <select><option>Изменить роль на…</option><option>Администратор</option><option>Пользователь</option></select><button class="wp-btn">Изменить</button>
+    <span style="margin-left:auto">{len(users)} элемент(ов)</span></div>
+    <table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
+    </main></div></body></html>"""
+    return html
 
 @app.route("/admin/toggle/<int:uid>", methods=["POST"])
 def admin_toggle(uid):
