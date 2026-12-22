@@ -37,6 +37,7 @@ def init():
     CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, descr TEXT, owner INTEGER, created INTEGER);
     CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
     CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
+    CREATE TABLE IF NOT EXISTS blacklist(owner INTEGER, blocked INTEGER, PRIMARY KEY(owner,blocked));
     CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, frm INTEGER, dst INTEGER, gift TEXT, created INTEGER);
     """)
     for col in ("birthday","work","langs","birthday_vis","interests","about"):
@@ -706,10 +707,13 @@ def settings():
     elif tab == "security":
         tab_html = """<h2>Безопасность</h2><p>Вы можете удалить свою страницу ниже.</p><h3>Активные сеансы</h3><p>Текущий сеанс · Других активных сеансов нет.</p><hr>"""
     elif tab == "blacklist":
-        tab_html = """<h2>Чёрный список</h2><p class="small">В чёрном списке пока никого нет.</p><hr>"""
+        blocked = db().execute("SELECT users.* FROM blacklist JOIN users ON users.id=blacklist.blocked WHERE blacklist.owner=?", (u["id"],)).fetchall()
+        tab_html = "<h2>Чёрный список</h2>" + ("".join(f'<div class="person">{ava(x)}<a href="/id{x["id"]}">{esc(x["name"])}</a><form method="post" action="/blacklist/remove/{x["id"]}"><button class="btn light">Убрать</button></form></div>' for x in blocked) or '<p class="small">В чёрном списке пока никого нет.</p>') + "<hr>"
     elif tab == "coins":
         tab_html = f"""<h2>Баланс</h2><p style="text-align:center;font-size:34px"><b>{u['coins'] or 0} лебединок</b></p><p class="small" style="text-align:center">Ваш текущий баланс</p>
-        <h3>Возможности лебединок</h3><p><b>Рейтинг</b><br>Поднимите свой рейтинг на сайте</p><p><b>Подарки</b><br>Отправляйте подарки друзьям</p><hr>"""
+        <h3>Возможности лебединок</h3><p><b>Рейтинг</b><br>Поднимите свой рейтинг на сайте</p>
+        <form method="post" action="/coins/rating"><button class="btn">Поднять рейтинг на 100% за 10 лебединок</button></form>
+        <p><b>Подарки</b><br>Отправляйте подарки друзьям</p><p><a href="/people">Выбрать друга и отправить подарок</a></p><hr>"""
     body = f"""<div class="card"><p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="background:#e8edf2;padding:6px 12px"><b>Настройки</b></a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>
     {tab_html}
     <h2>Изменить пароль</h2><form method="post" action="/settings/password">
@@ -751,6 +755,20 @@ def settings():
     <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div>"""
     return page("Настройки", body)
 
+@app.route("/blacklist/remove/<int:uid>", methods=["POST"])
+@login_required
+def blacklist_remove(uid):
+    db().execute("DELETE FROM blacklist WHERE owner=? AND blocked=?", (me()["id"],uid)); db().commit()
+    return redirect("/settings?tab=blacklist")
+
+@app.route("/coins/rating", methods=["POST"])
+@login_required
+def coins_rating():
+    u = me()
+    if (u["coins"] or 0) >= 10:
+        db().execute("UPDATE users SET coins=coins-10, rating=rating+100 WHERE id=?", (u["id"],)); db().commit()
+    return redirect("/settings?tab=coins")
+
 @app.route("/settings/password", methods=["POST"])
 @login_required
 def settings_password():
@@ -790,7 +808,7 @@ def admin_panel():
         <form method="post" action="/admin/toggle/{x['id']}"><button>{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
         <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="wp-del">Удалить</button></form></div></td>
         <td>{esc(x['name'])}</td><td><a href="mailto:{esc(x['username'])}">{esc(x['username'])}</a></td><td>{role}</td><td>{cnt}</td>
-        <td><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
+        <td><form method="post" action="/admin/coins/{x['id']}" style="display:flex;gap:6px;margin-bottom:6px"><input name="coins" type="number" min="0" value="{x['coins'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Лебединки</button></form><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
     html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пользователи — Админка Влебедине</title>
     <style>body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f0f0f1;color:#3c434a;font-size:14px}}
     .wp-top{{height:36px;background:#1d2327;color:#eee;display:flex;align-items:center;gap:18px;padding:0 14px}} .wp-top a{{color:#eee;text-decoration:none}}
@@ -835,6 +853,15 @@ def admin_verified(uid):
         return redirect("/admin")
     db().execute("UPDATE users SET verified=1-verified WHERE id=?", (uid,))
     db().commit()
+    return redirect("/admin")
+
+@app.route("/admin/coins/<int:uid>", methods=["POST"])
+@login_required
+def admin_coins(uid):
+    if me()["admin"]:
+        try: val = max(0, int(request.form.get("coins") or 0))
+        except Exception: val = 0
+        db().execute("UPDATE users SET coins=? WHERE id=?", (val,uid)); db().commit()
     return redirect("/admin")
 
 @app.route("/admin/rating/<int:uid>", methods=["POST"])
