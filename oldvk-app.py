@@ -258,7 +258,7 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/online">Сейчас онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">🚪 Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/gifts/{u['id']}">🎁 Подарить себе</a><a href="/online">Сейчас онлайн</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="/logout">🚪 Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
