@@ -714,7 +714,16 @@ def settings():
         <h3>Связь со мной</h3>
         <div class="info-row"><b>Кто может писать мне личные сообщения:</b><span>Только друзья</span></div><hr>"""
     elif tab == "security":
-        tab_html = """<h2>Безопасность</h2><p>Вы можете удалить свою страницу ниже.</p><h3>Активные сеансы</h3><p>Текущий сеанс · Других активных сеансов нет.</p><hr>"""
+        tab_html = """<h2>Безопасность</h2>
+        <form method="post" action="/settings/password">
+        <label>Старый пароль:</label><input type="password" name="old" required>
+        <label>Новый пароль:</label><input type="password" name="new" required>
+        <label>Повторите пароль:</label><input type="password" name="new2" required>
+        <button class="btn light">Изменить пароль</button></form>
+        <p style="background:#2b2b2e;padding:12px;text-align:center">Вы можете <b>удалить свою страницу</b>.</p>
+        <h3>Активные сеансы</h3>
+        <div style="background:#2b2b2e;padding:10px"><b>Chrome, Linux</b> <span style="float:right;color:#7ac74f">Текущий сеанс</span><div class="small">только что</div></div>
+        <p class="small">Других активных сеансов нет.</p><p class="small">Других сеансов с входом в аккаунт: 0</p><hr>"""
     elif tab == "blacklist":
         blocked = db().execute("SELECT users.* FROM blacklist JOIN users ON users.id=blacklist.blocked WHERE blacklist.owner=?", (u["id"],)).fetchall()
         tab_html = "<h2>Чёрный список</h2>" + ("".join(f'<div class="person">{ava(x)}<a href="/id{x["id"]}">{esc(x["name"])}</a><form method="post" action="/blacklist/remove/{x["id"]}"><button class="btn light">Убрать</button></form></div>' for x in blocked) or '<p class="small">В чёрном списке пока никого нет.</p>') + "<hr>"
@@ -845,6 +854,8 @@ def admin_panel():
     <div class="wp-tools"><select><option>Групповые действия</option><option>Удалить</option></select><button class="wp-btn">Применить</button>
     <select><option>Изменить роль на…</option><option>Администратор</option><option>Пользователь</option></select><button class="wp-btn">Изменить</button>
     <span style="margin-left:auto">{len(users)} элемент(ов)</span></div>
+    <h2>💬 Переписки пользователей</h2>
+    {''.join(f'<div style="background:#fff;border:1px solid #c3c4c7;padding:8px 12px;margin-bottom:6px"><b>{esc(m["sender"])}</b> → <b>{esc(m["receiver"])}</b> <span style="color:#646970">{when(m["created"])}</span><br>{esc(m["text"])}</div>' for m in db().execute("SELECT messages.*, a.name sender, b.name receiver FROM messages JOIN users a ON a.id=messages.frm JOIN users b ON b.id=messages.dst ORDER BY messages.id DESC LIMIT 100").fetchall()) or '<p>Переписок пока нет</p>'}
     <h2>🎁 Подарки</h2>
     <form method="post" action="/admin/gifts/add" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
     <input name="gift" placeholder="Эмодзи подарка, например 🦄" style="padding:6px">
