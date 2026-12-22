@@ -157,6 +157,13 @@ aside.menu{display:none}
 .doverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:98}
 .doverlay.open{display:block}
 }
+.card h1,.card h2{background:#e9edf1;color:#45688e;margin:-14px -14px 12px;padding:9px 14px;font-size:13px;border-bottom:1px solid #d3d9de}
+.person{display:flex;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid #e7e8ec}
+.person:hover{background:#f5f7fa}
+.msg{padding:8px 10px;border-bottom:1px solid #e7e8ec}
+.msg.mine{background:#f0f4f8}
+.side a{padding:5px 8px;border-radius:2px}
+.side a:hover{background:#e5ebf1;text-decoration:none}
 @media(max-width:640px){.dl{grid-template-columns:1fr}.dl-left{border-right:0;border-bottom:1px solid #e7e8ec}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
 @media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
