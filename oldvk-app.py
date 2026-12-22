@@ -178,6 +178,18 @@ aside.menu{display:none}
 .info-row{display:flex;gap:10px;padding:5px 0;border-bottom:1px dotted #d3d9de}
 .info-row b{width:170px;color:#818c99;font-weight:normal;flex:none}
 @media(max-width:640px){.profile{grid-template-columns:1fr}.bigava{width:100%;height:300px}.search{display:none}.topnav a.hide{display:none}}
+
+.profile{display:grid!important;grid-template-columns:210px minmax(0,1fr)!important;gap:14px!important;align-items:start!important}
+.profile>div{min-width:0!important}
+.pava{width:100%!important;max-width:210px!important;height:260px!important;object-fit:cover!important;display:block!important}
+.pact a,.pact button{display:block!important;width:100%!important;box-sizing:border-box!important;padding:7px 10px!important;margin-top:6px!important;background:#e5ebf1!important;color:#2a5885!important;border:0!important;text-align:left!important}
+body.dark .pact a,body.dark .pact button{background:#2b2b2e!important;color:#dbe7f2!important}
+.info-row{display:flex!important;gap:10px!important;padding:5px 0!important}
+.info-row b{width:170px!important;flex:none!important;color:#818c99!important;font-weight:normal!important}
+.side{background:transparent!important;border:0!important;padding:0!important}
+.side a{display:block!important;padding:4px 6px!important;color:#2a5885!important;font-size:12.5px!important}
+body.dark .side a{color:#dbe7f2!important}
+@media(max-width:640px){.profile{grid-template-columns:1fr!important}.pava{max-width:100%!important}}
 """
 
 def page(title, body):
