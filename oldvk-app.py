@@ -212,8 +212,6 @@ def auth_page(err=""):
     <input name="username" placeholder="Ваш Email" required>
     <input type="password" name="password" placeholder="Пароль" required>
     <select name="sex"><option>Пол</option><option>Женский</option><option>Мужской</option></select>
-    <div class="captcha">{a} + {b} = ?</div>
-    <input name="captcha" placeholder="Код с картинки" required>
     <button class="btn">Зарегистрироваться</button></form></div>
     <hr><p><b>И как же войти на сайт?</b></p>
     <p>Зарегистрируйтесь за одну минуту — и вы уже дома. Чужие пароли вводить <b>не нужно</b>, здесь всё своё и честное.</p>
@@ -235,9 +233,7 @@ def register():
         name = (request.form.get("name","").strip() + " " + request.form.get("surname","").strip()).strip()
         username = request.form.get("username","").strip().lower()
         pw = request.form.get("password","")
-        if request.form.get("captcha","").strip() != session.get("captcha",""):
-            err = "Неправильный код с картинки."
-        elif not name or not username or len(pw) < 4:
+        if not name or not username or len(pw) < 4:
             err = "Заполни имя, логин и пароль от 4 знаков."
         elif db().execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
             err = "Такой логин уже занят."
