@@ -355,7 +355,7 @@ def profile(uid):
     friends = db().execute("""SELECT users.* FROM friends JOIN users ON users.id=CASE WHEN friends.a=? THEN friends.b ELSE friends.a END
         WHERE (friends.a=? OR friends.b=?) AND friends.status='ok' LIMIT 12""", (uid,uid,uid)).fetchall()
     photos = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC LIMIT 8", (uid,)).fetchall()
-    rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", (u["id"],uid,uid,u["id"])).fetchone()
+    rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?) ORDER BY (status='ok') DESC", (u["id"],uid,uid,u["id"])).fetchone()
     if u["id"] == uid:
         act = '<a class="btn light" href="/settings">Редактировать</a>'
     elif rel and rel["status"] == "ok":
@@ -488,7 +488,7 @@ def people():
         if sex and (x["sex"] or "") != sex: continue
         if relf and relf.lower() not in (x["relation"] or "").lower(): continue
         if photo and not x["avatar"]: continue
-        rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)", (u["id"],x["id"],x["id"],u["id"])).fetchone()
+        rel = db().execute("SELECT * FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?) ORDER BY (status='ok') DESC", (u["id"],x["id"],x["id"],u["id"])).fetchone()
         if x["id"] == u["id"]: btn = ""
         elif rel and rel["status"] == "ok": btn = '<span class="small">✓ У Вас в друзьях</span>'
         elif rel and rel["a"] == x["id"]: btn = f'<form method="post" action="/friend/accept/{x["id"]}"><button class="btn light">Принять заявку</button></form>'
