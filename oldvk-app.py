@@ -70,6 +70,10 @@ def init():
     if d.execute("SELECT COUNT(*) FROM gift_catalog").fetchone()[0] == 0:
         for g in ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","💎","👑","🚗","🎸","⚽","🌻"]:
             d.execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (g,g))
+    d.execute("CREATE TABLE IF NOT EXISTS migrated(k TEXT PRIMARY KEY)")
+    if not d.execute("SELECT 1 FROM migrated WHERE k='erikinterests1'").fetchone():
+        d.execute("UPDATE users SET interests='старые соцсети, игры, техника, музыка и Митуся 💛' WHERE id=1")
+        d.execute("INSERT INTO migrated(k) VALUES('erikinterests1')")
     d.execute("UPDATE users SET verified=1 WHERE admin=1")
     d.commit(); d.close()
 init()
