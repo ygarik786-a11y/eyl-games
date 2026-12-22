@@ -885,6 +885,26 @@ def admin_verified(uid):
     db().commit()
     return redirect("/admin")
 
+BOT_SECRET = "6996251a52af11b76ea11fdcc0ae1473"
+@app.route("/api/bot/upload", methods=["POST"])
+def bot_upload():
+    if request.headers.get("X-Bot-Secret") != BOT_SECRET:
+        return "no", 403
+    f = request.files.get("file")
+    kind = request.form.get("kind","audio")
+    title = request.form.get("title","Без названия")
+    if not f:
+        return "no file", 400
+    ext = os.path.splitext(f.filename or "")[1].lower() or ".bin"
+    name = f"bot{int(time.time())}{ext}"
+    f.save(os.path.join(UPLOAD_DIR, name))
+    if kind == "gift":
+        db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (title, title))
+    else:
+        db().execute("INSERT INTO media(owner,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, name, title, int(time.time())))
+    db().commit()
+    return {"ok": True, "file": name}
+
 @app.route("/admin/gifts/add", methods=["POST"])
 @login_required
 def admin_gifts_add():
