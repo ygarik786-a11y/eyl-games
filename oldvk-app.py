@@ -121,6 +121,18 @@ body.dark .ours{background:#1d1d1f;border-color:#333}body.dark .ours p{color:#ee
 .birth{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
 body.dark .auth-promo h1,body.dark .auth-promo p{color:#eee}
 body.dark .auth-box{background:#1d1d1f;border-color:#333}body.dark .auth-box h2{color:#eee}
+
+.dl{display:grid;grid-template-columns:190px 1fr;gap:0;max-width:990px;margin:0 auto;background:#fff;border:1px solid #d3d9de}
+.dl-left{padding:14px;border-right:1px solid #e7e8ec;background:#f7f7f7}
+.dl-left label{font-size:11px;color:#818c99}
+.dl-main{padding:18px 22px}.dl-main h1{font-size:19px;margin:0 0 8px}
+.dl-main hr{border:0;border-top:1px solid #e7e8ec;margin:14px 0}
+.dl-reg{max-width:320px;margin:10px auto}.dl-reg .btn{width:100%}
+.dl-left .btn{width:100%;margin-bottom:8px;background:#e5ebf1;color:#2a5885;border-color:#d3d9de}
+.captcha{font-size:22px;letter-spacing:8px;text-align:center;font-weight:bold;color:#2a5885;margin:6px 0}
+.dl-foot{max-width:990px;margin:10px auto;color:#818c99;font-size:11px;display:flex;gap:24px;flex-wrap:wrap;padding:0 10px}
+body.dark .dl{background:#1d1d1f;border-color:#333}body.dark .dl-left{background:#171717;border-color:#333}
+@media(max-width:640px){.dl{grid-template-columns:1fr}.dl-left{border-right:0;border-bottom:1px solid #e7e8ec}}
 @media(max-width:640px){.auth{grid-template-columns:1fr}.phones{justify-content:center}.phone{width:104px;height:220px}.auth-promo h1{font-size:19px}}
 @media(max-width:640px){.wrap{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;padding:4px}.side a{white-space:nowrap}
 .profile{grid-template-columns:1fr}.bigava{width:100%;height:300px}.search{display:none}.topnav a.hide{display:none}}
@@ -182,32 +194,32 @@ def save_file(f, kinds):
 
 
 def auth_page(err=""):
-    days="".join(f'<option>{i}</option>' for i in range(1,32))
-    months="".join(f'<option>{m}</option>' for m in ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"])
-    years="".join(f'<option>{y}</option>' for y in range(2026,1929,-1))
+    a=secrets.randbelow(8)+2; b=secrets.randbelow(8)+2
+    session["captcha"]=str(a+b)
     errh=('<div class="err">'+esc(err)+'</div>') if err else ''
-    body=f"""<div class="auth"><section class="auth-promo">
-    <h1>Влебедине для мобильных устройств</h1>
-    <p>Оставайтесь в курсе новостей Ваших друзей, где бы Вы ни находились. Влебедине работает и на компьютере, и на телефоне.</p>
-    <div class="ours"><div class="ours-swan">🦢</div><div>
-    <h3>Влебедине</h3><p>Наша соцсеть в старом дизайне: друзья, стена, фотографии, сообщения, группы, музыка и видео. Без лишних фишек и без чужих названий.</p>
-    <div class="ours-tags"><span>Друзья</span><span>Стена</span><span>Фото</span><span>Музыка</span><span>Группы</span></div>
-    </div></div></section>
-    <aside><div class="auth-box">{errh}<form method="post" action="/login">
-    <input name="username" placeholder="Телефон или email" required>
-    <input type="password" name="password" placeholder="Пароль" required>
-    <button class="btn">Войти</button> <a href="/register">Забыли пароль?</a></form></div>
-    <div class="auth-box"><h2>Впервые Влебедине?</h2><div class="sub">Моментальная регистрация</div>
-    <form method="post" action="/register">
+    body=f"""<div class="dl"><aside class="dl-left">{errh}
+    <form method="post" action="/login"><label>Email</label><input name="username" required>
+    <label>Пароль</label><input type="password" name="password" required>
+    <button class="btn">Вход</button></form>
+    <a class="btn" href="/register">Регистрация</a><br><a class="small" href="/register">Забыли пароль?</a></aside>
+    <section class="dl-main"><h1>Влебедине — социальная сеть, аналог ВКонтакте</h1>
+    <p>Влебедине - место душевного общения 🦢</p><p><b>Для чего этот сайт?</b></p>
+    <p>Для того, чтобы люди могли общаться, обмениваться фотками и видео и радоваться жизни как и раньше. А также дарить бесплатно друг другу подарки.</p>
+    <hr><p><b>Моментальная регистрация</b></p>
+    <div class="dl-reg"><form method="post" action="/register">
     <input name="name" placeholder="Ваше имя" required>
     <input name="surname" placeholder="Ваша фамилия" required>
-    <label class="small">Дата рождения</label><div class="birth">
-    <select name="bday"><option>День</option>{days}</select>
-    <select name="bmonth"><option>Месяц</option>{months}</select>
-    <select name="byear"><option>Год</option>{years}</select></div>
-    <input name="username" placeholder="Телефон или email" required>
+    <input name="username" placeholder="Ваш Email" required>
     <input type="password" name="password" placeholder="Пароль" required>
-    <button class="btn">Зарегистрироваться</button></form></div></aside></div>"""
+    <select name="sex"><option>Пол</option><option>Женский</option><option>Мужской</option></select>
+    <div class="captcha">{a} + {b} = ?</div>
+    <input name="captcha" placeholder="Код с картинки" required>
+    <button class="btn">Зарегистрироваться</button></form></div>
+    <hr><p><b>И как же войти на сайт?</b></p>
+    <p>Вам просто нужно зарегистрироваться, это займёт не более минуты. Email и пароль от контакта вводить <b>не нужно</b>.</p>
+    <p>Вобщем этот сайт в 100500 раз круче контакта. И качество видео тут лучше. Да и вообще лучше, чем вконтакте ;)</p>
+    <p>Присоединяйтесь, у нас есть смайлы из мемов :)</p></section></div>
+    <div class="dl-foot"><span>Влебедине 2026</span><span>О нас</span><span>Правила</span><span>Приватность</span><span>Люди</span><span>Новости</span><span>Сообщества</span></div>"""
     return page("Добро пожаловать", body)
 
 @app.route("/")
@@ -223,7 +235,9 @@ def register():
         name = (request.form.get("name","").strip() + " " + request.form.get("surname","").strip()).strip()
         username = request.form.get("username","").strip().lower()
         pw = request.form.get("password","")
-        if not name or not username or len(pw) < 4:
+        if request.form.get("captcha","").strip() != session.get("captcha",""):
+            err = "Неправильный код с картинки."
+        elif not name or not username or len(pw) < 4:
             err = "Заполни имя, логин и пароль от 4 знаков."
         elif db().execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
             err = "Такой логин уже занят."
