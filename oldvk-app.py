@@ -688,7 +688,30 @@ def settings():
         return redirect(f"/id{u['id']}")
     others = db().execute("SELECT id,name FROM users WHERE id<>? ORDER BY id", (u["id"],)).fetchall()
     partner_opts = '<option value="0">— никого —</option>' + "".join(f'<option value="{x["id"]}" {"selected" if u["relation_partner"]==x["id"] else ""}>{esc(x["name"])}</option>' for x in others)
-    body = f"""<div class="card"><p><b style="background:#e8edf2;padding:6px 12px">Настройки</b> &nbsp; Приватность &nbsp; Безопасность &nbsp; Чёрный список &nbsp; Лебединки</p>
+    tab = request.args.get("tab","")
+    tab_html = ""
+    if tab == "privacy":
+        tab_html = """<h2>Приватность</h2><h3>Моя страница</h3>
+        <div class="info-row"><b>Кто видит основную информацию моей страницы:</b><span>Все пользователи</span></div>
+        <div class="info-row"><b>Кто может видеть мои аудиозаписи:</b><span>Все пользователи</span></div>
+        <div class="info-row"><b>Кто может видеть моих друзей:</b><span>Все пользователи</span></div>
+        <div class="info-row"><b>Кто может видеть мои подарки:</b><span>Все пользователи</span></div>
+        <div class="info-row"><b>Кто может видеть список моих групп:</b><span>Все пользователи</span></div>
+        <h3>Записи на странице</h3>
+        <div class="info-row"><b>Кто видит чужие записи на моей стене:</b><span>Все пользователи</span></div>
+        <div class="info-row"><b>Кто может оставлять сообщения на моей стене:</b><span>Только друзья</span></div>
+        <div class="info-row"><b>Кто может комментировать мои записи:</b><span>Только я</span></div>
+        <h3>Связь со мной</h3>
+        <div class="info-row"><b>Кто может писать мне личные сообщения:</b><span>Только друзья</span></div><hr>"""
+    elif tab == "security":
+        tab_html = """<h2>Безопасность</h2><p>Вы можете удалить свою страницу ниже.</p><h3>Активные сеансы</h3><p>Текущий сеанс · Других активных сеансов нет.</p><hr>"""
+    elif tab == "blacklist":
+        tab_html = """<h2>Чёрный список</h2><p class="small">В чёрном списке пока никого нет.</p><hr>"""
+    elif tab == "coins":
+        tab_html = f"""<h2>Баланс</h2><p style="text-align:center;font-size:34px"><b>{u['coins'] or 0} лебединок</b></p><p class="small" style="text-align:center">Ваш текущий баланс</p>
+        <h3>Возможности лебединок</h3><p><b>Рейтинг</b><br>Поднимите свой рейтинг на сайте</p><p><b>Подарки</b><br>Отправляйте подарки друзьям</p><hr>"""
+    body = f"""<div class="card"><p style="display:flex;gap:6px;flex-wrap:wrap"><a href="/settings" style="background:#e8edf2;padding:6px 12px"><b>Настройки</b></a><a href="/settings?tab=privacy" style="padding:6px 12px">Приватность</a><a href="/settings?tab=security" style="padding:6px 12px">Безопасность</a><a href="/settings?tab=blacklist" style="padding:6px 12px">Чёрный список</a><a href="/settings?tab=coins" style="padding:6px 12px">Лебединки</a></p>
+    {tab_html}
     <h2>Изменить пароль</h2><form method="post" action="/settings/password">
     <label>Старый пароль:</label><input type="password" name="old" required>
     <label>Новый пароль:</label><input type="password" name="new" required>
