@@ -615,7 +615,7 @@ def photos():
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
     body = """<div class="card"><h1>Мои Фотографии</h1><p class="small">Фотографии загружай через Telegram-бота <a href="https://t.me/it_behind_the_door_bot">«Влебедине» @it_behind_the_door_bot</a> 🦢</p></div><div class="grid">"""
-    body += "".join(f'<div class="card"><img src="{("/tgfile/"+esc(r["file"][3:])) if str(r["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form></div>' for r in rows)
+    body += "".join(f'<div class="card"><img src="{("/tgfile/"+esc(r["file"][3:])) if str(r["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form><form method="post" action="/photos/{r["id"]}/delete"><button class="btn">Удалить фото</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
 @app.route("/photos/<int:pid>/avatar", methods=["POST"])
@@ -625,6 +625,12 @@ def photo_avatar(pid):
     if r:
         db().execute("UPDATE users SET avatar=? WHERE id=?", (r["file"],me()["id"])); db().commit()
     return redirect(f"/id{me()['id']}")
+
+@app.route("/photos/<int:pid>/delete", methods=["POST"])
+@login_required
+def photo_delete(pid):
+    db().execute("DELETE FROM photos WHERE id=? AND user=?", (pid,me()["id"])); db().commit()
+    return redirect("/photos")
 
 @app.route("/audios", methods=["GET","POST"])
 @login_required
