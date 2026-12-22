@@ -38,6 +38,11 @@ def init():
     CREATE TABLE IF NOT EXISTS group_members(group_id INTEGER, user INTEGER, PRIMARY KEY(group_id,user));
     CREATE TABLE IF NOT EXISTS bookmarks(user INTEGER, post INTEGER, PRIMARY KEY(user,post));
     """)
+    for col in ("birthday","work","langs"):
+        try:
+            d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
+        except Exception:
+            pass
     d.commit(); d.close()
 init()
 
@@ -175,13 +180,13 @@ def page(title, body):
     side = ""
     if u:
         side = f"""<nav class="side">
-        <a href="/id{u['id']}">Моя Страница</a><a href="/news">Мои Новости</a>
+        <a href="/id{u['id']}">Моя Страница</a>
         <a href="/friends">Мои Друзья{(' ('+str(req)+')') if req else ''}</a>
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
-        <a href="/groups">Мои Группы</a><a href="/bookmarks">Мои Закладки</a>
-        <a href="/people">Люди</a><a href="/settings">Настройки</a><a href="/logout">Выйти</a></nav>"""
-        top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a href="/logout">выйти</a>'
+        <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
+        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="/logout">Выйти</a></nav>"""
+        top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
         top = '<a href="/login">войти</a>'
@@ -320,7 +325,7 @@ def profile(uid):
     fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
     ph = "".join(f'<img src="/static/uploads_oldvk/{esc(x["file"])}">' for x in photos)
     if u["id"] == uid:
-        acts = '<a href="/settings">Редактировать страницу</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
+        acts = '<a href="/settings">Редактировать страницу</a><a href="/friends">Мои подписчики</a><a href="/bookmarks">Мои подарки</a><a href="/photos">Фотографии</a><a href="/audios">Аудиозаписи</a><a href="/videos">Видеозаписи</a>'
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
@@ -332,16 +337,19 @@ def profile(uid):
         acts += '<a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div></div>
-    <div class="card"><h2>Друзья</h2>{fr}</div>
-    {('<div class="card"><h2>Фотографии</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
+    <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     </div><div>
-    <div class="card"><h1>{esc(p['name'])} {'<span class="badge">Администратор</span>' if p['admin'] else ''}</h1>
-    <p>{esc(p['status'])}</p>
+    <div class="card"><h1>{esc(p['name'])} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
+    <p class="small">{esc(p['status']) or 'изменить статус'}</p>
+    <div class="info-row"><b>День рождения:</b><span>{esc(p['birthday']) or '—'}</span></div>
     <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
     <div class="info-row"><b>Семейное положение:</b><span>{esc(p['relation']) or '—'}</span></div>
-    <div class="info-row"><b>Влебедине:</b><span>с {when(p['created'])}</span></div>
-    <div class="info-row"><b>Интересы:</b><span>{esc(p['status']) or '—'}</span></div></div>
-    <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у вас нового?" required></textarea>
+    <div class="info-row"><b>Место работы:</b><span>{esc(p['work']) or '—'}</span></div>
+    <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
+    <p><a href="/settings">Показать подробную информацию</a></p></div>
+    {('<div class="card"><h2>'+str(len(photos))+' фотографий</h2><div class="grid">'+ph+'</div></div>') if ph else ''}
+    <div class="card"><h2>{len(posts)} записей</h2></div>
+    <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у Вас нового?" required></textarea>
     <button class="btn">Опубликовать</button></form></div>
     {''.join(post_html(x) for x in posts) or '<div class="card">На стене пока пусто</div>'}</div></div>"""
     return page(p["name"], body)
@@ -561,15 +569,18 @@ def settings():
         if f and f.filename:
             name = save_file(f, {"jpg","jpeg","png","gif","webp"})
             if name: avatar = name
-        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,avatar=? WHERE id=?",
+        db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,avatar=? WHERE id=?",
             (request.form.get("name",u["name"]),request.form.get("status",""),request.form.get("city",""),
-             request.form.get("relation",""),avatar,u["id"])); db().commit()
+             request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),avatar,u["id"])); db().commit()
         return redirect(f"/id{u['id']}")
     body = f"""<div class="card"><h1>Настройки</h1><form method="post" enctype="multipart/form-data">
     <label>Имя и фамилия</label><input name="name" value="{esc(u['name'])}">
     <label>Статус</label><input name="status" value="{esc(u['status'])}">
     <label>Город</label><input name="city" value="{esc(u['city'])}">
     <label>Семейное положение</label><input name="relation" value="{esc(u['relation'])}">
+    <label>День рождения</label><input name="birthday" value="{esc(u['birthday'])}" placeholder="2 февраля 1990 г.">
+    <label>Место работы</label><input name="work" value="{esc(u['work'])}">
+    <label>Языки</label><input name="langs" value="{esc(u['langs'])}" placeholder="Русский, Українська">
     <label>Фотография профиля</label><input type="file" name="avatar" accept="image/*">
     <button class="btn">Сохранить</button></form></div>"""
     return page("Настройки", body)
