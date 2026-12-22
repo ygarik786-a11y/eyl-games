@@ -44,7 +44,7 @@ def init():
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
-    for col in ("relation_partner","relation_confirmed","rating"):
+    for col in ("relation_partner","relation_confirmed","rating","coins"):
         try:
             d.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 0")
         except Exception:
