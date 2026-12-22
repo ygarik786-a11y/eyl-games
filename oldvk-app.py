@@ -522,5 +522,46 @@ def settings():
 def uploaded(name):
     return send_from_directory(UP, name)
 
+
+@app.route("/admin")
+def admin_panel():
+    u = current_user()
+    if not u or not u["admin"]:
+        return redirect("/")
+    users = db().execute("SELECT * FROM users ORDER BY id").fetchall()
+    posts = db().execute("SELECT COUNT(*) c FROM posts").fetchone()["c"]
+    groups = db().execute("SELECT COUNT(*) c FROM groups").fetchone()["c"]
+    rows = ""
+    for x in users:
+        rows += f"""<div class="row"><img class="ava" src="{esc(x['avatar'] or '/static/swan.jpg')}"><div><a href="/id{x['id']}"><b>{esc(x['name'])}</b></a><div class="small">{esc(x['username'])} · {'основатель' if x['admin'] else 'пользователь'}</div></div>
+        <form method="post" action="/admin/toggle/{x['id']}"><button class="btn light">{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
+        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="btn light">Удалить</button></form></div>"""
+    body = f"""<div class="card"><h1>Админка Влебедине</h1><p>Людей: <b>{len(users)}</b> · Постов: <b>{posts}</b> · Групп: <b>{groups}</b></p></div>
+    <div class="card"><h2>Люди</h2>{rows or '<p>Пока никого нет.</p>'}</div>"""
+    return page("Админка", body, u)
+
+@app.route("/admin/toggle/<int:uid>", methods=["POST"])
+def admin_toggle(uid):
+    u = current_user()
+    if not u or not u["admin"] or uid == u["id"]:
+        return redirect("/admin")
+    db().execute("UPDATE users SET admin=1-admin WHERE id=?", (uid,))
+    db().commit()
+    return redirect("/admin")
+
+@app.route("/admin/delete/<int:uid>", methods=["POST"])
+def admin_delete(uid):
+    u = current_user()
+    if not u or not u["admin"] or uid == u["id"]:
+        return redirect("/admin")
+    for table, col in [("posts","author"),("comments","author"),("messages","sender"),("messages","recipient"),("friends","a"),("friends","b"),("photos","owner"),("audios","owner"),("videos","owner")]:
+        try:
+            db().execute(f"DELETE FROM {table} WHERE {col}=?", (uid,))
+        except Exception:
+            pass
+    db().execute("DELETE FROM users WHERE id=?", (uid,))
+    db().commit()
+    return redirect("/admin")
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8765)
