@@ -46,7 +46,7 @@ def init():
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
         except Exception:
             pass
-    for col in ("relation_partner","relation_confirmed","rating","coins"):
+    for col in ("relation_partner","relation_confirmed","rating","coins","banned"):
         try:
             d.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 0")
         except Exception:
@@ -81,7 +81,10 @@ def me():
     uid = session.get("uid")
     if not uid: return None
     d=db(); d.execute("UPDATE users SET last_seen=? WHERE id=?", (int(time.time()),uid)); d.commit()
-    return d.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    u=d.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if u and u["banned"]:
+        session.clear(); return None
+    return u
 
 def login_required(f):
     @wraps(f)
@@ -891,7 +894,7 @@ def admin_panel():
         <td>{ava(x)} <a href="/id{x['id']}"><b>{esc(x['name'])}</b></a> {'✓' if x['verified'] else ''}<div class="wp-actions">
         <form method="post" action="/admin/verified/{x['id']}"><button>{'Убрать галочку' if x['verified'] else 'Дать галочку ✓'}</button></form>
         <form method="post" action="/admin/toggle/{x['id']}"><button>{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
-        <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="wp-del">Удалить</button></form></div></td>
+        <form method="post" action="/admin/ban/{x['id']}"><button>🚫 Бан / Разбан</button></form><form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="wp-del">Удалить</button></form></div></td>
         <td>{esc(x['name'])}</td><td><a href="mailto:{esc(x['username'])}">{esc(x['username'])}</a></td><td>{role}</td><td>{cnt}</td>
         <td><form method="post" action="/admin/coins/{x['id']}" style="display:flex;gap:6px;margin-bottom:6px"><input name="coins" type="number" min="0" value="{x['coins'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Лебединки</button></form><form method="post" action="/admin/info/{x['id']}"><input name="interests" placeholder="Интересы" style="width:180px;margin:0 0 6px;padding:4px"><input name="about" placeholder="О себе" style="width:180px;margin:0 0 6px;padding:4px"><button class="wp-btn">Интересы и о себе</button></form><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
     html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пользователи — Админка Влебедине</title>
@@ -940,6 +943,11 @@ def admin_toggle(uid):
     db().commit()
     return redirect("/admin")
 
+@app.route("/admin/ban/<int:uid>", methods=["POST"])
+def admin_ban(uid):
+    u=current_user()
+    if not u or not u["admin"] or uid==u["id"]: return redirect("/admin")
+    d=db(); d.execute("UPDATE users SET banned=1-banned WHERE id=?", (uid,)); d.commit(); return redirect("/admin")
 @app.route("/admin/verified/<int:uid>", methods=["POST"])
 def admin_verified(uid):
     u = current_user()
