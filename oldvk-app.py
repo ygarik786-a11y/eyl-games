@@ -346,6 +346,8 @@ def index():
 
 @app.route("/register", methods=["GET","POST"])
 def register():
+    u=me()
+    if u: return redirect(f"/id{u['id']}")
     err = ""
     if request.method == "POST":
         name = (request.form.get("name","").strip() + " " + request.form.get("surname","").strip()).strip()
@@ -368,6 +370,8 @@ def register():
 
 @app.route("/ref/<int:uid>")
 def ref_link(uid):
+    u=me()
+    if u: return redirect(f"/id{u['id']}")
     session["ref"] = uid
     return redirect("/register")
 
