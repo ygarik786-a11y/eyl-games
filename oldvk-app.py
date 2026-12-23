@@ -984,7 +984,9 @@ def api_move_id3():
     if request.headers.get("X-Bot-Secret") != BOT_SECRET: return "no",403
     d=db()
     if not d.execute("SELECT id FROM users WHERE id=3").fetchone(): return "no3"
-    if d.execute("SELECT id FROM users WHERE id=4").fetchone(): return "id4busy"
+    # swap 3<->4 via temp 9999
+    for q in ["UPDATE users SET id=9999 WHERE id=4"]:
+        d.execute(q)
     for q in [
         "UPDATE users SET id=4 WHERE id=3",
         "UPDATE posts SET author=4 WHERE author=3",
@@ -1011,8 +1013,12 @@ def api_move_id3():
     except Exception: pass
     try: d.execute("UPDATE users SET relation_partner=4 WHERE relation_partner=3")
     except Exception: pass
+    for q in [
+        "UPDATE users SET id=3 WHERE id=9999",
+    ]:
+        d.execute(q)
     d.commit()
-    return "moved3to4"
+    return "swapped3and4"
 
 @app.route("/api/bot/upload", methods=["POST"])
 def bot_upload():
