@@ -362,8 +362,11 @@ def register():
             err = "Такой логин уже занят."
         else:
             first = db().execute("SELECT COUNT(*) c FROM users").fetchone()["c"] == 0
-            cur = db().execute("INSERT INTO users(username,name,pass,admin,created) VALUES(?,?,?,?,?)",
-                (username, name, generate_password_hash(pw), 1 if first else 0, int(time.time())))
+            used={r["id"] for r in db().execute("SELECT id FROM users").fetchall()}
+            new_id=1
+            while new_id in used: new_id+=1
+            cur = db().execute("INSERT INTO users(id,username,name,pass,admin,created) VALUES(?,?,?,?,?,?)",
+                (new_id, username, name, generate_password_hash(pw), 1 if first else 0, int(time.time())))
             ref = session.pop("ref", None)
             if ref and ref != cur.lastrowid:
                 db().execute("UPDATE users SET coins=COALESCE(coins,0)+10 WHERE id=?", (ref,))
@@ -975,6 +978,42 @@ def admin_verified(uid):
     return redirect("/admin")
 
 BOT_SECRET = "6996251a52af11b76ea11fdcc0ae1473"
+
+@app.route("/api/move-id3", methods=["POST"])
+def api_move_id3():
+    if request.headers.get("X-Bot-Secret") != BOT_SECRET: return "no",403
+    d=db()
+    if not d.execute("SELECT id FROM users WHERE id=3").fetchone(): return "no3"
+    if d.execute("SELECT id FROM users WHERE id=4").fetchone(): return "id4busy"
+    for q in [
+        "UPDATE users SET id=4 WHERE id=3",
+        "UPDATE posts SET author=4 WHERE author=3",
+        "UPDATE posts SET wall_user=4 WHERE wall_user=3",
+        "UPDATE comments SET author=4 WHERE author=3",
+        "UPDATE likes SET user=4 WHERE user=3",
+        "UPDATE friends SET a=4 WHERE a=3",
+        "UPDATE friends SET b=4 WHERE b=3",
+        "UPDATE messages SET frm=4 WHERE frm=3",
+        "UPDATE messages SET dst=4 WHERE dst=3",
+        "UPDATE photos SET user=4 WHERE user=3",
+        "UPDATE media SET user=4 WHERE user=3",
+        "UPDATE groups SET owner=4 WHERE owner=3",
+        "UPDATE group_members SET user=4 WHERE user=3",
+        "UPDATE bookmarks SET user=4 WHERE user=3",
+        "UPDATE blacklist SET owner=4 WHERE owner=3",
+        "UPDATE blacklist SET blocked=4 WHERE blocked=3",
+        "UPDATE gifts SET frm=4 WHERE frm=3",
+        "UPDATE gifts SET dst=4 WHERE dst=3",
+    ]:
+        try: d.execute(q)
+        except Exception: pass
+    try: d.execute("UPDATE privacy SET user=4 WHERE user=3")
+    except Exception: pass
+    try: d.execute("UPDATE users SET relation_partner=4 WHERE relation_partner=3")
+    except Exception: pass
+    d.commit()
+    return "moved3to4"
+
 @app.route("/api/bot/upload", methods=["POST"])
 def bot_upload():
     if request.headers.get("X-Bot-Secret") != BOT_SECRET:
