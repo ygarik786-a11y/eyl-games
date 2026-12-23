@@ -429,6 +429,14 @@ def profile(uid):
     gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall() if can(uid,"gifts",u["id"]) else []
     if not can(uid,"friends",u["id"]): friends=[]
     if not can(uid,"wall",u["id"]): posts=[x for x in posts if x["author"]==uid]
+    import time as _t
+    _diff=_t.time()-(p["last_seen"] or 0)
+    if u["id"]!=uid and not can(uid,"lastseen",u["id"]):
+        seen_text="был(а) недавно" if _diff<86400 else "был(а) давно"
+    elif _diff<300: seen_text="Online"
+    elif _diff<3600: seen_text=f"был(а) {int(_diff//60)} мин назад"
+    elif _diff<86400: seen_text=f"был(а) {int(_diff//3600)} ч назад"
+    else: seen_text="был(а) давно"
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     online_fr=[f for f in friends if f["last_seen"] and __import__("time").time()-f["last_seen"]<300]
     online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+("".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a> <span style="color:#7ac74f">● онлайн</span></div>' for f in online_fr) or '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
@@ -443,7 +451,7 @@ def profile(uid):
     {online_html}<div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
-    <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="color:#0077ff;font-weight:900;font-size:20px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
+    <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="color:#0077ff;font-weight:900;font-size:20px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">{seen_text}</span></h1>
     <p class="small">{esc(p['status']) or 'изменить статус'}</p>
     {f'<div class="info-row"><b>День рождения:</b><span>{esc(p["birthday"]) or "—"}</span></div>' if (u['id']==uid or not p['birthday_vis'] or p['birthday_vis']=='all' or (p['birthday_vis']=='friends' and rel and rel['status']=='ok')) else ''}
     <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
@@ -766,7 +774,7 @@ def settings():
     if tab == "privacy":
         db().execute("CREATE TABLE IF NOT EXISTS privacy(user INTEGER, k TEXT, v TEXT, PRIMARY KEY(user,k))"); db().commit()
         saved={r["k"]:r["v"] for r in db().execute("SELECT * FROM privacy WHERE user=?", (u["id"],)).fetchall()}
-        rows=[("main","Кто видит основную информацию моей страницы:"),("audio","Кто может видеть мои аудиозаписи:"),("friends","Кто может видеть моих друзей:"),("gifts","Кто может видеть мои подарки:"),("groups","Кто может видеть список моих групп:"),("wall","Кто видит чужие записи на моей стене:"),("wallpost","Кто может оставлять сообщения на моей стене:"),("comment","Кто может комментировать мои записи:"),("messages","Кто может писать мне личные сообщения:")]
+        rows=[("main","Кто видит основную информацию моей страницы:"),("audio","Кто может видеть мои аудиозаписи:"),("friends","Кто может видеть моих друзей:"),("gifts","Кто может видеть мои подарки:"),("groups","Кто может видеть список моих групп:"),("wall","Кто видит чужие записи на моей стене:"),("wallpost","Кто может оставлять сообщения на моей стене:"),("comment","Кто может комментировать мои записи:"),("messages","Кто может писать мне личные сообщения:"),("lastseen","Кто видит, когда я был на сайте:")]
         tab_html="<h2>Приватность</h2><h3>Моя страница</h3>"
         for k,label in rows:
             if k=="wall": tab_html+="<h3>Записи на странице</h3>"
