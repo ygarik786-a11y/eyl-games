@@ -983,6 +983,10 @@ def bot_fileid():
     else:
         db().execute("INSERT INTO media(user,kind,file,title,created) VALUES(?,?,?,?,?)", (1, kind, "tg:"+fid, title, int(time.time())))
     db().commit(); return {"ok": True}
+@app.route("/api/bot/info", methods=["POST"])
+def bot_info():
+    if request.headers.get("X-Bot-Secret") != BOT_SECRET: return "no",403
+    d=db(); d.execute("UPDATE users SET interests=?,about=? WHERE id=1",(request.form.get("interests",""),request.form.get("about",""))); d.commit(); return {"ok":True}
 @app.route("/tgfile/<path:fid>")
 def tgfile(fid):
     import urllib.request, json as _json
