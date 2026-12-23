@@ -439,7 +439,7 @@ def profile(uid):
     {online_html}<div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
-    <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="display:inline-block;background:#2a5885;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center;font-size:11px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
+    <div class="card"><h1>{esc(p['name'])} {'<span title="Подтверждённая страница" style="color:#0077ff;font-weight:900;font-size:20px;vertical-align:middle">✓</span>' if p['verified'] else ''} {'<span class="badge">Администратор</span>' if p['admin'] else ''} <span class="small" style="float:right">Online</span></h1>
     <p class="small">{esc(p['status']) or 'изменить статус'}</p>
     {f'<div class="info-row"><b>День рождения:</b><span>{esc(p["birthday"]) or "—"}</span></div>' if (u['id']==uid or not p['birthday_vis'] or p['birthday_vis']=='all' or (p['birthday_vis']=='friends' and rel and rel['status']=='ok')) else ''}
     <div class="info-row"><b>Родной город:</b><span>{esc(p['city']) or '—'}</span></div>
