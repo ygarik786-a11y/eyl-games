@@ -838,12 +838,12 @@ def settings():
     <hr><h2>Адрес Вашей электронной почты</h2><p class="small">Текущий адрес: {esc(u['username'])}</p><label>Новый адрес:</label><input><button class="btn light">Сохранить адрес</button>
     <hr><h2>Региональные настройки</h2><label>Часовой пояс</label><select><option>Europe/Kiev</option><option>GMT+3</option></select>
     <label>Язык</label><p>Русский · Українська · English</p>
-    <label>Тема оформления</label><p><label style="display:block"><input type="radio" name="theme" style="width:auto" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark')"> Светлая</label>
-    <label style="display:block"><input type="radio" name="theme" style="width:auto" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark')"> Тёмная</label>
-    <label style="display:block"><input type="radio" name="theme" style="width:auto"> Как в системе</label></p><p class="small">«Как в системе» — светлая или тёмная, как настроено на устройстве.</p>
+    <label>Тема оформления</label><p><label style="display:block"><input type="radio" name="theme" id="th-light" style="width:auto" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark')"> Светлая</label>
+    <label style="display:block"><input type="radio" name="theme" id="th-dark" style="width:auto" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark')"> Тёмная</label>
+    <label style="display:block"><input type="radio" name="theme" id="th-sys" style="width:auto" onclick="localStorage.oldvkdark=matchMedia('(prefers-color-scheme: dark)').matches?'1':'0';document.body.classList.toggle('dark',localStorage.oldvkdark=='1')"> Как в системе</label></p><p class="small">«Как в системе» — светлая или тёмная, как настроено на устройстве.</p>
     <h2>Письма</h2><label style="display:block"><input type="checkbox" checked style="width:auto"> Присылать редкие письма-напоминания, если я давно не заходил(а)</label><p><a href="#" onclick="localStorage.oldvkdark='0';document.body.classList.remove('dark');return false">Светлая</a> · <a href="#" onclick="localStorage.oldvkdark='1';document.body.classList.add('dark');return false">Тёмная</a></p>
     <hr><h2>Лебединки</h2><p>🪙 У Вас <b>{u['coins'] or 0}</b> лебединок</p><p class="small">Монеты дарит администратор за активность.</p>
-    <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div>"""
+    <hr><form method="post" action="/settings/delete" onsubmit="return confirm('Удалить свою страницу навсегда?')"><button class="btn light">Удалить свою страницу</button></form></div><script>document.getElementById(localStorage.oldvkdark=='1'?'th-dark':'th-light').checked=true</script>"""
     return page("Настройки", body)
 
 @app.route("/blacklist/remove/<int:uid>", methods=["POST"])
