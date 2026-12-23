@@ -367,6 +367,11 @@ def register():
             while new_id in used: new_id+=1
             cur = db().execute("INSERT INTO users(id,username,name,pass,admin,created) VALUES(?,?,?,?,?,?)",
                 (new_id, username, name, generate_password_hash(pw), 1 if first else 0, int(time.time())))
+            try:
+                wg = db().execute("SELECT gift FROM gift_catalog WHERE lower(name) LIKE '%добро%' OR lower(name) LIKE '%пожаловать%' ORDER BY id DESC LIMIT 1").fetchone()
+                if wg and new_id != 1:
+                    db().execute("INSERT INTO gifts(frm,dst,gift,created,anon) VALUES(1,?,?,?,0)", (new_id, wg["gift"], int(time.time())))
+            except Exception: pass
             ref = session.pop("ref", None)
             if ref and ref != cur.lastrowid:
                 db().execute("UPDATE users SET coins=COALESCE(coins,0)+10 WHERE id=?", (ref,))
