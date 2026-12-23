@@ -261,21 +261,21 @@ def page(title, body):
         <a href="/photos">Мои Фотографии</a><a href="/videos">Мои Видеозаписи</a>
         <a href="/audios">Мои Аудиозаписи</a><a href="/messages">Мои Сообщения{(' ('+str(unread)+')') if unread else ''}</a>
         <a href="/groups">Мои Группы</a><a href="/news">Мои Новости</a><a href="/messages">Мои Ответы</a>
-        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="https://erik-newyear.onrender.com" target="_blank">Моя Ёлочка</a><a href="/logout">🚪 Выйти</a></nav>"""
+        <a href="/bookmarks">Мои Закладки</a><a href="/settings">Мои Настройки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">Мои Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">Сказочные Друзья</a><a href="https://ygarik786-a11y.github.io/eyl-games/vizitka/" target="_blank">Моя визитка</a><a href="https://erik-newyear.onrender.com" target="_blank">Моя Ёлочка</a><a href="/logout">Выйти</a></nav>"""
         top = f'<a class="hide" href="/people">люди</a><a class="hide" href="/groups">сообщества</a><a class="hide" href="/audios">музыка</a><a class="hide" href="/settings">помощь</a><a href="/logout">выйти</a>'
     else:
         side = ''
         top = '<a href="/login">войти</a>'
     if u:
         if u["admin"]:
-            side = side.replace('<a href="/logout">🚪 Выйти</a>', '<a href="/admin">Моя админка</a><a href="/logout">🚪 Выйти</a>')
+            side = side.replace('<a href="/logout">Выйти</a>', '<a href="/admin">Моя админка</a><a href="/logout">Выйти</a>')
         drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
         <a class="duser" href="/id{u['id']}"><img src="{('/static/uploads_oldvk/'+esc(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></a>
         <a href="/news">📰 Новости</a><a href="/messages">💬 Ответы</a><a href="/messages">✉️ Сообщения</a>
         <a href="/friends">👤 Друзья</a><a href="/groups">👥 Группы</a><a href="/photos">📷 Фотографии</a>
         <a href="/videos">🎬 Видеозаписи</a><a href="/audios">🎵 Аудиозаписи</a>
         <a href="/bookmarks">⭐ Закладки</a><a href="https://ygarik786-a11y.github.io/eyl-games/" target="_blank">🎮 Игры</a><a href="https://eyl-journal.surge.sh" target="_blank">📰 Журнал</a><a href="/people">🔍 Поиск</a><a href="/settings">⚙️ Настройки</a>
-        {('<a href="/admin">Моя админка</a>' if u['admin'] else '')}<a href="/logout">🚪 Выйти</a>'''
+        {('<a href="/admin">Моя админка</a>' if u['admin'] else '')}<a href="/logout">Выйти</a>'''
     else:
         drawer = '<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div><a href="/">Вход</a><a href="/register">Регистрация</a>'
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
@@ -283,7 +283,7 @@ def page(title, body):
 <style>{CSS}</style></head><body>
 <header class="header"><div class="header-in"><button class="burger" onclick="document.querySelector('.drawer').classList.add('open');document.querySelector('.doverlay').classList.add('open')">☰</button><a class="logo" href="/"><b>В</b>лебедине</a>
 <form class="search" action="/people"><input name="q" placeholder="Поиск"></form>
-<nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">🦉<br>сова</button></nav></div></header>
+<nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">Тёмная<br>тема</button></nav></div></header>
 <div class="doverlay" onclick="document.querySelector('.drawer').classList.remove('open');this.classList.remove('open')"></div>
 <nav class="drawer">{drawer}</nav>
 <div class="wrap">{side}<main>{body}</main></div>
