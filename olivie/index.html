@@ -1,40 +1,41 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Олівʼє — E.Y.L Games</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:repeating-linear-gradient(0deg,#274b8f 0 28px,#315da8 28px 56px);color:#fff;text-align:center;min-height:100vh}
-h1{margin:8px;font-size:34px;text-shadow:2px 2px #000}.top{display:flex;justify-content:center;gap:14px;font-weight:bold}
-#wrap{display:flex;justify-content:center;gap:10px;padding:8px}.board{background:#8b5a2b;border:6px solid #6b3f18;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0008}
-#grid{display:grid;grid-template-columns:repeat(10,26px);grid-template-rows:repeat(16,26px);gap:2px}
-.c{width:26px;height:26px;border-radius:7px;background:#0002}.f{border:2px solid #fff8;box-shadow:inset 0 -5px #0003;font-size:18px;line-height:26px}
-.side{width:82px;flex:none}.card{background:#fff;color:#222;border-radius:14px;padding:10px;margin-bottom:10px;font-weight:bold}
-#next{display:grid;grid-template-columns:repeat(4,18px);justify-content:center;gap:2px}.n{width:18px;height:18px;border-radius:5px}
-#bowl{font-size:64px;line-height:1;filter:drop-shadow(0 6px 6px #0008)}#msg{min-height:24px;font-size:17px;font-weight:900;text-shadow:2px 2px #000}
-.btns{display:flex;justify-content:center;gap:8px;padding:8px;flex-wrap:wrap}button{font-size:24px;border:0;border-radius:14px;padding:12px 18px;background:#ffd23f;font-weight:900;box-shadow:0 4px #b8860b}
-button:active{transform:translateY(3px)}#start{background:#7ac74f;color:#fff}
-@media(max-width:520px){#grid{grid-template-columns:repeat(10,24px);grid-template-rows:repeat(16,24px)}.c{width:24px;height:24px;font-size:15px;line-height:21px}.side{width:74px}h1{font-size:26px;margin:4px}button{font-size:20px;padding:10px 14px}}
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>ОЛІВʼЄ</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:repeating-linear-gradient(90deg,#2b4c8c 0 34px,#355fae 34px 68px);color:#fff;text-align:center;overflow-x:hidden}
+h1{margin:6px;font-size:36px;letter-spacing:3px;text-shadow:3px 3px #000}
+.hud{display:flex;justify-content:space-between;max-width:380px;margin:auto;padding:0 12px;font-weight:900}
+#board{width:300px;margin:6px auto;background:linear-gradient(#a06a35,#8b5a2b);border:8px solid #6b3f18;border-radius:18px;padding:8px;box-shadow:0 10px 24px #0009;position:relative}
+#grid{display:grid;grid-template-columns:repeat(10,26px);grid-template-rows:repeat(14,26px);gap:2px;justify-content:center}
+.c{width:26px;height:26px;border-radius:7px;background:#0002}.f{border:2px solid #fff9;box-shadow:inset 0 -6px #0003;font-size:17px;line-height:23px}
+#cloth{background:repeating-linear-gradient(45deg,#b71c1c 0 22px,#d32f2f 22px 44px);border-top:6px solid #ffd23f;padding:8px 0 4px;max-width:420px;margin:auto;border-radius:18px 18px 0 0}
+#bowl{font-size:86px;line-height:.95;transition:transform .3s}#fill{font-size:22px;min-height:28px}
+#msg{font-size:24px;font-weight:900;min-height:32px;text-shadow:2px 2px #000}
+.btns{display:flex;justify-content:center;gap:8px;padding:8px;flex-wrap:wrap}button{font-size:23px;border:0;border-radius:14px;padding:11px 16px;background:#ffd23f;font-weight:900;box-shadow:0 4px #b8860b}
+#start{background:#7ac74f;color:#fff}.fly{position:fixed;font-size:26px;z-index:9;transition:all .7s ease-in;pointer-events:none}
 </style></head><body>
-<h1>🥗 ОЛІВʼЄ</h1><div class="top"><span>⏰ <span id="time">0:00</span></span><span>🍽️ Порций: <span id="score">0</span></span><span>🥄 Майонез: <span id="mayo">0</span></span></div>
-<div id="msg">Собирай ряды — салат ссыплется в тазик!</div>
-<div id="wrap"><div class="board"><div id="grid"></div></div><div class="side"><div class="card">Следующая<div id="next"></div></div><div id="bowl">🥣</div><div class="card" id="fill">Тазик пуст</div></div></div>
-<div class="btns"><button id="start">▶ Играть</button><button data-k="left">⬅️</button><button data-k="rot">🔄</button><button data-k="right">➡️</button><button data-k="down">⬇️</button><button id="mayoBtn">🥄 Майонез!</button></div>
-<p>Стрелки или кнопки. Майонез стирает нижний ряд и даёт порцию!</p>
+<h1>ОЛІВʼЄ</h1>
+<div class="hud"><span>⏰ <span id="time">0:00</span></span><span>Следующая: <span id="next">🥒</span></span></div>
+<div id="msg">Жми Играть!</div>
+<div id="board"><div id="grid"></div></div>
+<div id="cloth"><div id="fill"></div><div id="bowl">🥣</div><div><b id="score">0</b> порцій • 🥄 Майонез: <b id="mayo">1</b></div></div>
+<div class="btns"><button id="start">▶ Играть</button><button data-k="left">⬅️</button><button data-k="rot">🔄</button><button data-k="right">➡️</button><button data-k="down">⬇️</button><button id="mayoBtn">🥄 Майонез</button></div>
 <script>
-const W=10,H=16,ing=[['#f49ac1','🌭'],['#7ac74f','🥒'],['#ff8c42','🥕'],['#ffd23f','🥔'],['#fff','🥚'],['#b388ff','🧅'],['#4caf50','🫛']];
+const W=10,H=14,ing=[['#f49ac1','🌭'],['#7ac74f','🥒'],['#ff8c42','🥕'],['#ffd23f','🥔'],['#ffffff','🥚'],['#b388ff','🧅'],['#43a047','🫛']];
 const shapes=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[0,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
-let grid,cur,next,score,mayo,sec,timer,drop,playing=false,cubes=0;
-const $=id=>document.getElementById(id);
-function newPiece(){return{shape:shapes[Math.random()*shapes.length|0].map(p=>p.slice()),ing:Math.random()*ing.length|0,x:3,y:0}}
-function reset(){grid=Array.from({length:H},()=>Array(W).fill(-1));score=0;mayo=1;sec=0;cubes=0;cur=newPiece();next=newPiece();playing=true;$('start').textContent='🔄 Сначала';draw();clearInterval(timer);clearInterval(drop);timer=setInterval(()=>{sec++;$('time').textContent=(sec/60|0)+':'+String(sec%60).padStart(2,'0')},1000);drop=setInterval(()=>step(),650)}
-function hit(dx,dy,sh){return sh.some(([x,y])=>{let nx=cur.x+x+dx,ny=cur.y+y+dy;return nx<0||nx>=W||ny>=H||(ny>=0&&grid[ny][nx]>=0)})}
-function step(){if(!playing)return;if(!hit(0,1,cur.shape))cur.y++;else lock();draw()}
-function lock(){cubes+=4;$('msg').textContent='Кубики в тазик! 🥣 '+cubes;cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)grid[cur.y+y][cur.x+x]=cur.ing});let lines=0;grid=grid.filter(r=>{if(r.every(v=>v>=0)){lines++;return false}return true});while(grid.length<H)grid.unshift(Array(W).fill(-1));
-if(lines){score+=lines;mayo+=lines;$('msg').textContent=['','Порция! 🥗','Две порции! 😋','ТАЗИК! 🤩','ОЛІВʼЄ УХ! 👑'][Math.min(lines,4)];if(score>=10)$('msg').textContent='ДЗИНЬ! 🔔 Тазик полный!'}cur=next;next=newPiece();if(hit(0,0,cur.shape)){playing=false;$('msg').textContent='Тазик переполнился! Порций: '+score;clearInterval(drop)}}
-function draw(){let g=$('grid');g.innerHTML='';let view=grid.map(r=>r.slice());if(cur)cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)view[cur.y+y][cur.x+x]=cur.ing});
+let grid,cur,next,score,mayo,sec,timer,drop,playing=false;const $=id=>document.getElementById(id);
+function piece(){return{shape:shapes[Math.random()*7|0].map(p=>p.slice()),ing:Math.random()*7|0,x:3,y:0}}
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(-1));score=0;mayo=1;sec=0;cur=piece();next=piece();playing=true;$('start').textContent='🔄 Сначала';$('msg').textContent='Режь оливье!';draw();clearInterval(timer);clearInterval(drop);timer=setInterval(()=>{sec++;$('time').textContent=(sec/60|0)+':'+String(sec%60).padStart(2,'0')},1000);drop=setInterval(step,600)}
+function hit(dx,dy,sh){return sh.some(([x,y])=>{let a=cur.x+x+dx,b=cur.y+y+dy;return a<0||a>=W||b>=H||(b>=0&&grid[b][a]>=0)})}
+function step(){if(!playing)return;hit(0,1,cur.shape)?lock():cur.y++;draw()}
+function fly(emoji){let b=$('bowl').getBoundingClientRect(),d=document.createElement('div');d.className='fly';d.textContent=emoji;d.style.left=(innerWidth/2-40+Math.random()*80)+'px';d.style.top='320px';document.body.appendChild(d);requestAnimationFrame(()=>{d.style.left=(b.left+b.width/2-13)+'px';d.style.top=(b.top+20)+'px';d.style.transform='scale(.4) rotate(360deg)'});setTimeout(()=>d.remove(),750)}
+function lock(){cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)grid[cur.y+y][cur.x+x]=cur.ing});let lines=0;grid=grid.filter(r=>r.every(v=>v>=0)?(lines++,false):true);while(grid.length<H)grid.unshift(Array(W).fill(-1));
+if(lines){score+=lines;mayo+=lines;for(let i=0;i<10;i++)fly(ing[Math.random()*7|0][1]);$('msg').textContent=score>=10?'ДЗИНЬ! 🔔':'Порція! 🥗'}cur=next;next=piece();if(hit(0,0,cur.shape)){playing=false;$('msg').textContent='ТАЗИК! Порций: '+score;clearInterval(drop)}}
+function draw(){let view=grid.map(r=>r.slice());if(cur)cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)view[cur.y+y][cur.x+x]=cur.ing});let g=$('grid');g.innerHTML='';
 view.flat().forEach(v=>{let d=document.createElement('div');d.className='c'+(v>=0?' f':'');if(v>=0){d.style.background=ing[v][0];d.textContent=ing[v][1]}g.appendChild(d)});
-$('score').textContent=score;$('mayo').textContent=mayo;$('fill').textContent=score>=10?'Тазик полный! 🎉':'В тазике кубиков: '+cubes+' '+'🥒🌭🥕🥔'.slice(0,Math.min(cubes,8));$('bowl').textContent=cubes>=40?'🥗':cubes>=20?'🍲':cubes>0?'🥙':'🥣';$('bowl').style.transform='scale('+(1+Math.min(cubes,40)*0.01)+')';
-let n=$('next');n.innerHTML='';for(let y=0;y<2;y++)for(let x=0;x<4;x++){let d=document.createElement('div');d.className='n';if(next&&next.shape.some(p=>p[0]==x&&p[1]==y))d.style.background=ing[next.ing][0];n.appendChild(d)}}
-function move(k){if(!playing)return;if(k=='left'&&!hit(-1,0,cur.shape))cur.x--;if(k=='right'&&!hit(1,0,cur.shape))cur.x++;if(k=='down')step();if(k=='rot'){let r=cur.shape.map(([x,y])=>[y,-x]);let m=Math.min(...r.map(p=>p[0]));r=r.map(([x,y])=>[x-m,y]);if(!hit(0,0,r))cur.shape=r}draw()}
-document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>move(b.dataset.k));
-$('start').onclick=reset;
-$('mayoBtn').onclick=()=>{if(!playing||mayo<1){$('msg').textContent='Майонеза нет! Собери ряд 🥄';return}mayo--;grid.pop();grid.unshift(Array(W).fill(-1));score++;$('msg').textContent='Майонез! 🥄 Порция готова!';draw()};
+$('score').textContent=score;$('mayo').textContent=mayo;$('next').textContent=ing[next.ing][1];
+$('fill').textContent='🥒🌭🥕🥔🥚🧅🫛'.slice(0,Math.min(score*2,14));
+$('bowl').textContent=score>=10?'🥗':score>=5?'🍲':score>0?'🥙':'🥣';$('bowl').style.transform='scale('+(1+Math.min(score,10)*.05)+')'}
+function move(k){if(!playing)return;if(k=='left'&&!hit(-1,0,cur.shape))cur.x--;if(k=='right'&&!hit(1,0,cur.shape))cur.x++;if(k=='down')step();if(k=='rot'){let r=cur.shape.map(([x,y])=>[y,-x]),m=Math.min(...r.map(p=>p[0]));r=r.map(([x,y])=>[x-m,y]);if(!hit(0,0,r))cur.shape=r}draw()}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>move(b.dataset.k));$('start').onclick=reset;
+$('mayoBtn').onclick=()=>{if(!playing||mayo<1){$('msg').textContent='Майонеза нет! 🥄';return}mayo--;grid.pop();grid.unshift(Array(W).fill(-1));score++;for(let i=0;i<8;i++)fly('🥄');$('msg').textContent='Майонез! Порция!';draw()};
 addEventListener('keydown',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot'}[e.key];if(m){e.preventDefault();move(m)}});
-grid=Array.from({length:H},()=>Array(W).fill(-1));score=0;mayo=1;cubes=0;cur=newPiece();next=newPiece();draw();
+grid=Array.from({length:H},()=>Array(W).fill(-1));score=0;mayo=1;cur=piece();next=piece();draw();
 </script></body></html>
