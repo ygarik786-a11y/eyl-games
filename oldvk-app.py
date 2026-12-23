@@ -104,7 +104,7 @@ def can(owner,k,viewer):
 
 def gift_html(g, size=52):
     if str(g).startswith("tg:"):
-        return f'<img src="/tgfile/{esc(str(g)[3:])}" style="width:{size}px;height:{size}px;object-fit:cover;border-radius:8px">'
+        return f'<img src="/tgfile/{esc(str(g)[3:])}" style="width:{size}px;height:{size}px;object-fit:cover;display:block">'
     return esc(g)
 def esc(s):
     return (str(s or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;"))
@@ -450,7 +450,7 @@ def profile(uid):
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
-    <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;flex:0 0 64px;width:64px;height:64px;line-height:64px;display:block;border-radius:12px;overflow:hidden">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;text-align:center;font-size:36px;flex:0 0 64px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden">{gift_html(g["gift"],64)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>{online_html}
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
@@ -509,7 +509,7 @@ GIFTS = ["🍦","🎈","🍊","🎉","🌹","💛","🦢","🎂","🍾","🧸","
 def gifts_page(uid=None):
     u = me(); owner = db().execute("SELECT * FROM users WHERE id=?", (uid or u["id"],)).fetchone() or u
     rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC", (owner["id"],)).fetchall()
-    cards="".join(f'<div style="background:#222;border:1px solid #444;border-radius:10px;padding:10px;text-align:center"><div style="font-size:64px">{gift_html(g["gift"],96)}</div><div class="small">{"Анонимный подарок" if g["anon"] else "от "+esc(g["sender"])}</div><div class="small">{when(g["created"])}</div></div>' for g in rows)
+    cards="".join(f'<div style="background:#222;border:1px solid #444;border-radius:10px;padding:10px;text-align:center"><div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:72px;overflow:hidden;border-radius:8px">{gift_html(g["gift"],110)}</div><div class="small">{"Анонимный подарок" if g["anon"] else "от "+esc(g["sender"])}</div><div class="small">{when(g["created"])}</div></div>' for g in rows)
     body=f"<div class='card'><h1>🎁 Подарки — {esc(owner['name'])} ({len(rows)})</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px'>{cards or '<p class=small>Пока подарков нет</p>'}</div></div>"
     return page("Подарки", body)
 
@@ -531,7 +531,7 @@ def gift_send(uid):
         return redirect(f"/id{uid}")
     body = f"<div class='card'><h1>Отправить подарок — {esc(p['name'])}</h1><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px'>"
     catalog_rows = db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall()
-    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{r["gift"]}"><button style="width:100%;font-size:52px;padding:18px;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{gift_html(r["gift"])}</button><div style="text-align:center;font-weight:bold;margin-top:6px">🦢 {r["price"] if r["price"] is not None else 5} лебединок</div><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for r in catalog_rows)
+    body += "".join(f'<form method="post"><input type="hidden" name="gift" value="{r["gift"]}"><button style="width:100%;height:140px;font-size:64px;padding:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(180deg,#fff,#eef3f8);border:1px solid #d3d9de;border-radius:10px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)">{gift_html(r["gift"],110)}</button><div style="text-align:center;font-weight:bold;margin-top:6px">🦢 {r["price"] if r["price"] is not None else 5} лебединок</div><label style="display:block;text-align:center;margin-top:6px"><input type="checkbox" name="anon" value="1" style="width:auto"> Анонимно</label></form>' for r in catalog_rows)
     body += "</div><p class='small'>Цены подарков в лебединках 🦢 Можно отправить анонимно — отметь галочку в форме подарка.</p></div>"
     return page("Подарки", body)
 
