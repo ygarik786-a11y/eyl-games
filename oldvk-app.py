@@ -983,40 +983,16 @@ BOT_SECRET = "6996251a52af11b76ea11fdcc0ae1473"
 def api_move_id3():
     if request.headers.get("X-Bot-Secret") != BOT_SECRET: return "no",403
     d=db()
-    if not d.execute("SELECT id FROM users WHERE id=3").fetchone(): return "no3"
-    # swap 3<->4 via temp 9999
-    for q in ["UPDATE users SET id=9999 WHERE id=4"]:
-        d.execute(q)
-    for q in [
-        "UPDATE users SET id=4 WHERE id=3",
-        "UPDATE posts SET author=4 WHERE author=3",
-        "UPDATE posts SET wall_user=4 WHERE wall_user=3",
-        "UPDATE comments SET author=4 WHERE author=3",
-        "UPDATE likes SET user=4 WHERE user=3",
-        "UPDATE friends SET a=4 WHERE a=3",
-        "UPDATE friends SET b=4 WHERE b=3",
-        "UPDATE messages SET frm=4 WHERE frm=3",
-        "UPDATE messages SET dst=4 WHERE dst=3",
-        "UPDATE photos SET user=4 WHERE user=3",
-        "UPDATE media SET user=4 WHERE user=3",
-        "UPDATE groups SET owner=4 WHERE owner=3",
-        "UPDATE group_members SET user=4 WHERE user=3",
-        "UPDATE bookmarks SET user=4 WHERE user=3",
-        "UPDATE blacklist SET owner=4 WHERE owner=3",
-        "UPDATE blacklist SET blocked=4 WHERE blocked=3",
-        "UPDATE gifts SET frm=4 WHERE frm=3",
-        "UPDATE gifts SET dst=4 WHERE dst=3",
-    ]:
+    u3=d.execute("SELECT name FROM users WHERE id=3").fetchone()
+    u4=d.execute("SELECT name FROM users WHERE id=4").fetchone()
+    if not u3 or not u4: return "missing"
+    if "Cheliks" not in u3["name"]: return "already"
+    for q in ['UPDATE posts SET author=9999 WHERE author=4', 'UPDATE posts SET wall_user=9999 WHERE wall_user=4', 'UPDATE comments SET author=9999 WHERE author=4', 'UPDATE likes SET user=9999 WHERE user=4', 'UPDATE friends SET a=9999 WHERE a=4', 'UPDATE friends SET b=9999 WHERE b=4', 'UPDATE messages SET frm=9999 WHERE frm=4', 'UPDATE messages SET dst=9999 WHERE dst=4', 'UPDATE photos SET user=9999 WHERE user=4', 'UPDATE media SET user=9999 WHERE user=4', 'UPDATE groups SET owner=9999 WHERE owner=4', 'UPDATE group_members SET user=9999 WHERE user=4', 'UPDATE bookmarks SET user=9999 WHERE user=4', 'UPDATE blacklist SET owner=9999 WHERE owner=4', 'UPDATE blacklist SET blocked=9999 WHERE blocked=4', 'UPDATE gifts SET frm=9999 WHERE frm=4', 'UPDATE gifts SET dst=9999 WHERE dst=4', 'UPDATE privacy SET user=9999 WHERE user=4', 'UPDATE users SET relation_partner=9999 WHERE relation_partner=4', 'UPDATE posts SET author=4 WHERE author=3', 'UPDATE posts SET wall_user=4 WHERE wall_user=3', 'UPDATE comments SET author=4 WHERE author=3', 'UPDATE likes SET user=4 WHERE user=3', 'UPDATE friends SET a=4 WHERE a=3', 'UPDATE friends SET b=4 WHERE b=3', 'UPDATE messages SET frm=4 WHERE frm=3', 'UPDATE messages SET dst=4 WHERE dst=3', 'UPDATE photos SET user=4 WHERE user=3', 'UPDATE media SET user=4 WHERE user=3', 'UPDATE groups SET owner=4 WHERE owner=3', 'UPDATE group_members SET user=4 WHERE user=3', 'UPDATE bookmarks SET user=4 WHERE user=3', 'UPDATE blacklist SET owner=4 WHERE owner=3', 'UPDATE blacklist SET blocked=4 WHERE blocked=3', 'UPDATE gifts SET frm=4 WHERE frm=3', 'UPDATE gifts SET dst=4 WHERE dst=3', 'UPDATE privacy SET user=4 WHERE user=3', 'UPDATE users SET relation_partner=4 WHERE relation_partner=3', 'UPDATE posts SET author=3 WHERE author=9999', 'UPDATE posts SET wall_user=3 WHERE wall_user=9999', 'UPDATE comments SET author=3 WHERE author=9999', 'UPDATE likes SET user=3 WHERE user=9999', 'UPDATE friends SET a=3 WHERE a=9999', 'UPDATE friends SET b=3 WHERE b=9999', 'UPDATE messages SET frm=3 WHERE frm=9999', 'UPDATE messages SET dst=3 WHERE dst=9999', 'UPDATE photos SET user=3 WHERE user=9999', 'UPDATE media SET user=3 WHERE user=9999', 'UPDATE groups SET owner=3 WHERE owner=9999', 'UPDATE group_members SET user=3 WHERE user=9999', 'UPDATE bookmarks SET user=3 WHERE user=9999', 'UPDATE blacklist SET owner=3 WHERE owner=9999', 'UPDATE blacklist SET blocked=3 WHERE blocked=9999', 'UPDATE gifts SET frm=3 WHERE frm=9999', 'UPDATE gifts SET dst=3 WHERE dst=9999', 'UPDATE privacy SET user=3 WHERE user=9999', 'UPDATE users SET relation_partner=3 WHERE relation_partner=9999']:
         try: d.execute(q)
         except Exception: pass
-    try: d.execute("UPDATE privacy SET user=4 WHERE user=3")
-    except Exception: pass
-    try: d.execute("UPDATE users SET relation_partner=4 WHERE relation_partner=3")
-    except Exception: pass
-    for q in [
-        "UPDATE users SET id=3 WHERE id=9999",
-    ]:
-        d.execute(q)
+    d.execute("UPDATE users SET id=9999 WHERE id=4")
+    d.execute("UPDATE users SET id=4 WHERE id=3")
+    d.execute("UPDATE users SET id=3 WHERE id=9999")
     d.commit()
     return "swapped3and4"
 
