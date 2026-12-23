@@ -440,7 +440,6 @@ def profile(uid):
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
     <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
     <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;border-radius:4px;text-align:center;font-size:30px;flex:0 0 64px;width:64px;height:64px;line-height:64px;display:block;border-radius:12px;overflow:hidden">{gift_html(g["gift"],40)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
-    <div class="card"><h2>Подписчики</h2><p class="small">{len(friends)} подписчиков</p>{subs}</div>
     {online_html}<div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
