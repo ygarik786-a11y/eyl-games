@@ -449,7 +449,7 @@ def profile(uid):
     <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
     {f'<div class="info-row"><b>Интересы:</b><span>{esc(p["interests"])}</span></div>' if p['interests'] else ''}
     {f'<div class="info-row"><b>О себе:</b><span>{esc(p["about"])}</span></div>' if p['about'] else ''}
-    <p><a href="#" onclick="document.getElementById('moreinfo').style.display=document.getElementById('moreinfo').style.display=='block'?'none':'block';return false">Показать подробную информацию</a></p><div id="moreinfo" style="display:none"><div class="info-row"><b>Интересы:</b><span>{esc(p['interests']) or '—'}</span></div><div class="info-row"><b>О себе:</b><span>{esc(p['about']) or '—'}</span></div><div class="info-row"><b>Место работы:</b><span>{esc(p['work']) or '—'}</span></div><div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div></div></div>
+    <p><a href="#" onclick="document.getElementById('moreinfo').style.display=document.getElementById('moreinfo').style.display=='block'?'none':'block';return false">Показать подробную информацию</a></p><div id="moreinfo" style="display:none"><div class="info-row"><b>Интересы:</b><span>{esc(p['interests']) or '—'}</span></div><div class="info-row"><b>О себе:</b><span>{esc(p['about']) or '—'}</span></div></div></div>
     {('<div class="card"><h2>'+str(len(photos))+' фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2><div class="grid">'+ph+'</div></div>') if ph else '<div class="card"><h2>0 фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2></div>'}
     <div class="card"><h2>{len(posts)} записей</h2></div>
     <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у Вас нового?" required></textarea>
@@ -895,7 +895,7 @@ def admin_panel():
         <form method="post" action="/admin/toggle/{x['id']}"><button>{'Убрать админа' if x['admin'] else 'Сделать админом'}</button></form>
         <form method="post" action="/admin/delete/{x['id']}" onsubmit="return confirm('Удалить пользователя?')"><button class="wp-del">Удалить</button></form></div></td>
         <td>{esc(x['name'])}</td><td><a href="mailto:{esc(x['username'])}">{esc(x['username'])}</a></td><td>{role}</td><td>{cnt}</td>
-        <td><form method="post" action="/admin/coins/{x['id']}" style="display:flex;gap:6px;margin-bottom:6px"><input name="coins" type="number" min="0" value="{x['coins'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Лебединки</button></form><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
+        <td><form method="post" action="/admin/coins/{x['id']}" style="display:flex;gap:6px;margin-bottom:6px"><input name="coins" type="number" min="0" value="{x['coins'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Лебединки</button></form><form method="post" action="/admin/info/{x['id']}"><input name="interests" placeholder="Интересы" style="width:180px;margin:0 0 6px;padding:4px"><input name="about" placeholder="О себе" style="width:180px;margin:0 0 6px;padding:4px"><button class="wp-btn">Интересы и о себе</button></form><form method="post" action="/admin/rating/{x['id']}" style="display:flex;gap:6px"><input name="rating" type="number" min="0" max="10000" value="{x['rating'] or 0}" style="width:80px;margin:0;padding:4px"><button class="wp-btn">Рейтинг %</button></form></td></tr>"""
     html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пользователи — Админка Влебедине</title>
     <style>body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#000;color:#fff;font-size:14px}}
     .wp-top{{height:36px;background:#1d2327;color:#eee;display:flex;align-items:center;gap:18px;padding:0 14px}} .wp-top a{{color:#eee;text-decoration:none}}
@@ -1005,6 +1005,11 @@ def admin_gifts_add():
         db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (request.form["gift"].strip(), request.form.get("name","").strip() or request.form["gift"].strip())); db().commit()
     return redirect("/admin")
 
+@app.route("/admin/info/<int:uid>", methods=["POST"])
+def admin_info(uid):
+    u=me()
+    if not u or not u["admin"]: return redirect("/")
+    d=db(); d.execute("UPDATE users SET interests=?,about=? WHERE id=?",(request.form.get("interests",""),request.form.get("about",""),uid)); d.commit(); return redirect("/admin")
 @app.route("/admin/coins/<int:uid>", methods=["POST"])
 @login_required
 def admin_coins(uid):
