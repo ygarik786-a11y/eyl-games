@@ -8,7 +8,7 @@
 <script>
 // Самообновление каталога: телефон Erik держал старую копию страницы
 // из кэша и не видел новые игры. Сверяемся с gversion.txt на сервере.
-var GAMES_VER = 72;
+var GAMES_VER = 73;
 fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then(function(t){
   var rv = parseInt(t, 10);
   if (rv && rv > GAMES_VER && sessionStorage.getItem("gamesUpd") !== String(rv)) {
@@ -134,6 +134,7 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
   .c-snow   { background:linear-gradient(150deg,#7ec3ff,#2b7de0 60%,#0a2c5e); }
   .c-gta    { background:linear-gradient(150deg,#ff7ac0,#7c3aed 55%,#14532d); }
   .c-poslat { background:linear-gradient(150deg,#ff2e88,#8e1414 55%,#1b1035); }
+  .c-olivie { background:linear-gradient(150deg,#7ac74f,#f49ac1 55%,#ffd23f); }
   .c-poslat-imya { background:linear-gradient(150deg,#ff3355,#5b0f1d 55%,#000000); }
   .c-redbutton { background:linear-gradient(150deg,#ff2447,#8e1025 55%,#17102c); }
   .c-duck   { background:linear-gradient(150deg,#63b3ed,#2b6cb0 55%,#2f7d32); }
@@ -172,7 +173,7 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
     <h1><span class="gold">E.Y.L</span> GAMES</h1>
     <p class="sub">Игровая империя президента <b>Erik Lebed</b> 🎮<br>Бесплатные игры прямо в браузере — без скачивания и регистрации.<br>Открыл — и играешь. Прогресс сохраняется в телефоне.</p>
     <div class="chips">
-      <span class="chip gold">👑 110 игр</span>
+      <span class="chip gold">👑 111 игр</span>
       <span class="chip" id="visitsChip">👀 Заходов: …</span>
       <span class="chip">🎄 С наступающим Новым годом!</span>
       <span class="chip">💸 Полностью бесплатно</span>
@@ -209,6 +210,17 @@ fetch("gversion.txt?x=" + Date.now()).then(function(r){ return r.text(); }).then
 
   <h2 class="sec">🎮 Все игры</h2>
   <div class="grid">
+    <a class="game" href="olivie/?u=73">
+      <div class="cover c-olivie">
+        <span class="tag">Тетрис • салат</span><span class="new">НОВОЕ</span>
+        <span class="main">🥗</span>
+      </div>
+      <div class="gbody">
+        <h3>🥗 Готуємо Олівʼє</h3>
+        <p>Кубики колбасы, огурца и картошки падают на доску. Собирай ряды, ссыпай салат в тазик и лей майонез!</p>
+        <div class="meta">🥒 Ингредиенты • 🥄 Майонез • 🥣 Тазик</div>
+      </div>
+    </a>
     <a class="game" href="poslat-po-imeni/?u=72">
       <div class="cover c-poslat-imya">
         <span class="tag">Шутка • по имени</span><span class="new">НОВОЕ</span>
