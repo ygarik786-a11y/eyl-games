@@ -397,6 +397,8 @@ def logout():
 def profile(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
+    if p["banned"]:
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     posts = db().execute("SELECT * FROM posts WHERE wall_user=? ORDER BY id DESC", (uid,)).fetchall()
     friends = db().execute("""SELECT users.* FROM friends JOIN users ON users.id=CASE WHEN friends.a=? THEN friends.b ELSE friends.a END
         WHERE (friends.a=? OR friends.b=?) AND friends.status='ok' LIMIT 12""", (uid,uid,uid)).fetchall()
@@ -418,7 +420,7 @@ def profile(uid):
     else:
         acts = f'<a href="/messages/{uid}">Отправить сообщение</a>'
         if rel and rel["status"] == "ok":
-            acts += '<span class="small" style="display:block;padding:7px 10px">✓ У Вас в друзьях</span>'
+            acts += '<span class="small" style="display:block;padding:7px 10px">✓ У Вас в друзьях</span><form method="post" action="/friend/{uid}/delete"><button>Удалить из друзей</button></form>'
         elif rel:
             acts += '<span class="small">Заявка отправлена</span>'
         else:
@@ -506,6 +508,8 @@ def gifts_page(uid=None):
 def gift_send(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
+    if p["banned"]:
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         g = request.form.get("gift","💛")
         prow = db().execute("SELECT price FROM gift_catalog WHERE gift=?", (g,)).fetchone(); price = (prow["price"] if prow and prow["price"] is not None else 5)
@@ -575,6 +579,10 @@ def friend(uid):
         db().execute("INSERT OR IGNORE INTO friends(a,b,status) VALUES(?,?,'req')", (u["id"],uid)); db().commit()
     return redirect(f"/id{uid}")
 
+@app.route("/friend/<int:uid>/delete", methods=["POST"])
+@login_required
+def friend_delete(uid):
+    u=me(); d=db(); d.execute("DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)",(u["id"],uid,uid,u["id"])); d.commit(); return redirect(f"/id{uid}")
 @app.route("/friends")
 @login_required
 def friends():
@@ -612,6 +620,8 @@ def messages():
 def dialog(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
+    if p["banned"]:
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         text = request.form.get("text","").strip()
         if text and can(uid,"messages",u["id"]):
