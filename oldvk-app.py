@@ -919,9 +919,6 @@ def admin_panel():
 <a href="#gifts" style="background:linear-gradient(160deg,#ef5350,#b71c1c);color:#fff;border-radius:16px;padding:18px;text-align:center;text-decoration:none;font-weight:900">🎁<br>Подарки</a>
 <a href="#chats" style="background:linear-gradient(160deg,#00bfa5,#00695c);color:#fff;border-radius:16px;padding:18px;text-align:center;text-decoration:none;font-weight:900">💬<br>Чаты</a>
 <a href="/" style="background:linear-gradient(160deg,#29b6f6,#0277bd);color:#fff;border-radius:16px;padding:18px;text-align:center;text-decoration:none;font-weight:900">🦢<br>На сайт</a></div><p>Все ({len(users)}) | Администратор ({sum(1 for x in users if x['admin'])})</p>
-    <div class="wp-tools"><select><option>Групповые действия</option><option>Удалить</option></select><button class="wp-btn">Применить</button>
-    <select><option>Изменить роль на…</option><option>Администратор</option><option>Пользователь</option></select><button class="wp-btn">Изменить</button>
-    <span style="margin-left:auto">{len(users)} элемент(ов)</span></div>
     <h2 id="chats">💬 Переписки пользователей</h2>
     {''.join(f'<div style="background:#111;border:1px solid #444;color:#fff;padding:8px 12px;margin-bottom:6px"><b>{esc(m["sender"])}</b> → <b>{esc(m["receiver"])}</b> <span style="color:#646970">{when(m["created"])}</span><br>{esc(m["text"])}</div>' for m in db().execute("SELECT messages.*, a.name sender, b.name receiver FROM messages JOIN users a ON a.id=messages.frm JOIN users b ON b.id=messages.dst ORDER BY messages.id DESC LIMIT 100").fetchall()) or '<p>Переписок пока нет</p>'}
     <h2 id="gifts">🎁 Подарки</h2>
