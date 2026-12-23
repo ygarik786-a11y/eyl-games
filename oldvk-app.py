@@ -447,8 +447,6 @@ def profile(uid):
     {('<form method="post" action="/relation/confirm/'+str(uid)+'"><button class="btn">Подтвердить семейное положение</button></form>') if partner and partner['id']==u['id'] and not p['relation_confirmed'] else ''}
     <div class="info-row"><b>Место работы:</b><span>{esc(p['work']) or '—'}</span></div>
     <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
-    {f'<div class="info-row"><b>Интересы:</b><span>{esc(p["interests"])}</span></div>' if p['interests'] else ''}
-    {f'<div class="info-row"><b>О себе:</b><span>{esc(p["about"])}</span></div>' if p['about'] else ''}
     <p><a href="#" onclick="document.getElementById('moreinfo').style.display=document.getElementById('moreinfo').style.display=='block'?'none':'block';return false">Показать подробную информацию</a></p><div id="moreinfo" style="display:none"><div class="info-row"><b>Интересы:</b><span>{esc(p['interests']) or '—'}</span></div><div class="info-row"><b>О себе:</b><span>{esc(p['about']) or '—'}</span></div></div></div>
     {('<div class="card"><h2>'+str(len(photos))+' фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2><div class="grid">'+ph+'</div></div>') if ph else '<div class="card"><h2>0 фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2></div>'}
     <div class="card"><h2>{len(posts)} записей</h2></div>
