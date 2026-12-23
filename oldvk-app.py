@@ -319,19 +319,19 @@ def auth_page(err=""):
     session["captcha"]=str(a+b)
     errh=('<div class="err">'+esc(err)+'</div>') if err else ''
     body=f"""<div class="dl"><aside class="dl-left">{errh}
-    <form method="post" action="/login"><label>Email</label><input name="username" required>
-    <label>Пароль</label><input type="password" name="password" required>
+    <form method="post" action="/login" autocomplete="off"><label>Email</label><input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+    <label>Пароль</label><input type="password" name="password" autocomplete="off" required>
     <button class="btn">Вход</button></form>
     <a class="btn" href="/register">Регистрация</a><br><a class="small" href="/register">Забыли пароль?</a></aside>
     <section class="dl-main"><h1>Влебедине — социальная сеть, аналог ВКонтакте</h1>
     <p>Влебедине — тёплое место, где друзья снова рядом 💛</p><p><b>Для чего этот сайт?</b></p>
     <p>Чтобы общаться с близкими, делиться фотографиями и видео, слушать музыку, дарить подарки и просто радоваться жизни — спокойно, красиво и по-доброму, как в старые хорошие времена.</p>
     <hr><p><b>Моментальная регистрация</b></p>
-    <div class="dl-reg"><form method="post" action="/register">
-    <input name="name" placeholder="Ваше имя" required>
-    <input name="surname" placeholder="Ваша фамилия" required>
-    <input name="username" placeholder="Ваш Email" required>
-    <input type="password" name="password" placeholder="Пароль" required>
+    <div class="dl-reg"><form method="post" action="/register" autocomplete="off">
+    <input name="name" placeholder="Ваше имя" autocomplete="off" required>
+    <input name="surname" placeholder="Ваша фамилия" autocomplete="off" required>
+    <input name="username" placeholder="Ваш Email" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+    <input type="password" name="password" placeholder="Пароль" autocomplete="new-password" required>
     <select name="sex"><option>Пол</option><option>Женский</option><option>Мужской</option></select>
     <button class="btn">Зарегистрироваться</button></form></div>
     <hr><p><b>И как же войти на сайт?</b></p>
