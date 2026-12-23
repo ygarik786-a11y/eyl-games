@@ -398,7 +398,7 @@ def profile(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
     if p["banned"]:
-        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🦢</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     posts = db().execute("SELECT * FROM posts WHERE wall_user=? ORDER BY id DESC", (uid,)).fetchall()
     friends = db().execute("""SELECT users.* FROM friends JOIN users ON users.id=CASE WHEN friends.a=? THEN friends.b ELSE friends.a END
         WHERE (friends.a=? OR friends.b=?) AND friends.status='ok' LIMIT 12""", (uid,uid,uid)).fetchall()
@@ -508,7 +508,7 @@ def gift_send(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
     if p["banned"]:
-        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🦢</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         g = request.form.get("gift","💛")
         prow = db().execute("SELECT price FROM gift_catalog WHERE gift=?", (g,)).fetchone(); price = (prow["price"] if prow and prow["price"] is not None else 5)
@@ -620,7 +620,7 @@ def dialog(uid):
     u = me(); p = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not p: abort(404)
     if p["banned"]:
-        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🐶</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
+        return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🦢</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         text = request.form.get("text","").strip()
         if text and can(uid,"messages",u["id"]):
