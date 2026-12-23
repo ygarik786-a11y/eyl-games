@@ -283,7 +283,7 @@ def page(title, body):
 <style>{CSS}</style></head><body>
 <header class="header"><div class="header-in"><button class="burger" onclick="document.querySelector('.drawer').classList.add('open');document.querySelector('.doverlay').classList.add('open')">☰</button><a class="logo" href="/"><b>В</b>лебедине</a>
 <form class="search" action="/people"><input name="q" placeholder="Поиск"></form>
-<nav class="topnav">{top}<button class="owl" onclick="document.body.classList.toggle('dark');localStorage.oldvkdark=document.body.classList.contains('dark')?'1':''">Тёмная<br>тема</button></nav></div></header>
+<nav class="topnav">{top}</nav></div></header>
 <div class="doverlay" onclick="document.querySelector('.drawer').classList.remove('open');this.classList.remove('open')"></div>
 <nav class="drawer">{drawer}</nav>
 <div class="wrap">{side}<main>{body}</main></div>
