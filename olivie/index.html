@@ -2,14 +2,14 @@
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:repeating-linear-gradient(0deg,#274b8f 0 28px,#315da8 28px 56px);color:#fff;text-align:center;min-height:100vh}
 h1{margin:8px;font-size:34px;text-shadow:2px 2px #000}.top{display:flex;justify-content:center;gap:14px;font-weight:bold}
 #wrap{display:flex;justify-content:center;gap:10px;padding:8px}.board{background:#8b5a2b;border:6px solid #6b3f18;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0008}
-#grid{display:grid;grid-template-columns:repeat(10,30px);grid-template-rows:repeat(16,30px);gap:2px}
-.c{width:30px;height:30px;border-radius:7px;background:#0002}.f{border:2px solid #fff8;box-shadow:inset 0 -5px #0003;font-size:18px;line-height:26px}
-.side{width:92px}.card{background:#fff;color:#222;border-radius:14px;padding:10px;margin-bottom:10px;font-weight:bold}
+#grid{display:grid;grid-template-columns:repeat(10,26px);grid-template-rows:repeat(16,26px);gap:2px}
+.c{width:26px;height:26px;border-radius:7px;background:#0002}.f{border:2px solid #fff8;box-shadow:inset 0 -5px #0003;font-size:18px;line-height:26px}
+.side{width:82px;flex:none}.card{background:#fff;color:#222;border-radius:14px;padding:10px;margin-bottom:10px;font-weight:bold}
 #next{display:grid;grid-template-columns:repeat(4,18px);justify-content:center;gap:2px}.n{width:18px;height:18px;border-radius:5px}
-#bowl{font-size:64px;line-height:1;filter:drop-shadow(0 6px 6px #0008)}#msg{min-height:28px;font-size:22px;font-weight:900;text-shadow:2px 2px #000}
+#bowl{font-size:64px;line-height:1;filter:drop-shadow(0 6px 6px #0008)}#msg{min-height:24px;font-size:17px;font-weight:900;text-shadow:2px 2px #000}
 .btns{display:flex;justify-content:center;gap:8px;padding:8px;flex-wrap:wrap}button{font-size:24px;border:0;border-radius:14px;padding:12px 18px;background:#ffd23f;font-weight:900;box-shadow:0 4px #b8860b}
 button:active{transform:translateY(3px)}#start{background:#7ac74f;color:#fff}
-@media(max-width:520px){#grid{grid-template-columns:repeat(10,27px);grid-template-rows:repeat(16,27px)}.c{width:27px;height:27px}.side{width:78px}h1{font-size:28px}}
+@media(max-width:520px){#grid{grid-template-columns:repeat(10,24px);grid-template-rows:repeat(16,24px)}.c{width:24px;height:24px;font-size:15px;line-height:21px}.side{width:74px}h1{font-size:26px;margin:4px}button{font-size:20px;padding:10px 14px}}
 </style></head><body>
 <h1>🥗 ОЛІВʼЄ</h1><div class="top"><span>⏰ <span id="time">0:00</span></span><span>🍽️ Порций: <span id="score">0</span></span><span>🥄 Майонез: <span id="mayo">0</span></span></div>
 <div id="msg">Собирай ряды — салат ссыплется в тазик!</div>
@@ -29,7 +29,7 @@ function lock(){cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)grid[cur.y+y][cur.x+x]
 if(lines){score+=lines;mayo+=lines;$('msg').textContent=['','Порция! 🥗','Две порции! 😋','ТАЗИК! 🤩','ОЛІВʼЄ УХ! 👑'][Math.min(lines,4)];if(score>=10)$('msg').textContent='ДЗИНЬ! 🔔 Тазик полный!'}cur=next;next=newPiece();if(hit(0,0,cur.shape)){playing=false;$('msg').textContent='Тазик переполнился! Порций: '+score;clearInterval(drop)}}
 function draw(){let g=$('grid');g.innerHTML='';let view=grid.map(r=>r.slice());if(cur)cur.shape.forEach(([x,y])=>{if(cur.y+y>=0)view[cur.y+y][cur.x+x]=cur.ing});
 view.flat().forEach(v=>{let d=document.createElement('div');d.className='c'+(v>=0?' f':'');if(v>=0){d.style.background=ing[v][0];d.textContent=ing[v][1]}g.appendChild(d)});
-$('score').textContent=score;$('mayo').textContent=mayo;$('fill').textContent=score>=10?'Тазик полный! 🎉':'В тазике: '+score+' порций';$('bowl').textContent=score>=10?'🥗':score>=5?'🍲':'🥣';
+$('score').textContent=score;$('mayo').textContent=mayo;$('fill').textContent=score>=10?'Тазик полный! 🎉':'В тазике: '+score+' порций '+'🥒'.repeat(Math.min(score,5));$('bowl').textContent=score>=10?'🥗':score>=5?'🍲':score>0?'🥙':'🥣';$('bowl').style.transform='scale('+(1+Math.min(score,10)*0.04)+')';
 let n=$('next');n.innerHTML='';for(let y=0;y<2;y++)for(let x=0;x<4;x++){let d=document.createElement('div');d.className='n';if(next&&next.shape.some(p=>p[0]==x&&p[1]==y))d.style.background=ing[next.ing][0];n.appendChild(d)}}
 function move(k){if(!playing)return;if(k=='left'&&!hit(-1,0,cur.shape))cur.x--;if(k=='right'&&!hit(1,0,cur.shape))cur.x++;if(k=='down')step();if(k=='rot'){let r=cur.shape.map(([x,y])=>[y,-x]);let m=Math.min(...r.map(p=>p[0]));r=r.map(([x,y])=>[x-m,y]);if(!hit(0,0,r))cur.shape=r}draw()}
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>move(b.dataset.k));
