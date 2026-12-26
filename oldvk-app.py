@@ -420,7 +420,7 @@ def profile(uid):
         act = '<span class="small">Заявка отправлена</span>'
     else:
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
-    fr = "".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a></div>' for f in friends) or '<p class="small">Пока нет друзей</p>'
+    fr = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' + "".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет друзей</p>'
     subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="/static/uploads_oldvk/{esc(f["avatar"])}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
     ph = "".join(f'<a href="/photos"><img style="width:100%;height:80px;object-fit:cover" src="{("/tgfile/"+esc(x["file"][3:])) if str(x["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(x["file"])}"></a>' for x in photos)
     if u["id"] == uid:
@@ -447,10 +447,10 @@ def profile(uid):
     else: seen_text="был(а) давно"
     partner = db().execute("SELECT * FROM users WHERE id=?", (p['relation_partner'],)).fetchone() if p['relation_partner'] else None
     online_fr=[f for f in friends if f["last_seen"] and __import__("time").time()-f["last_seen"]<300]
-    online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+("".join(f'<div class="person">{ava(f)}<a href="/id{f["id"]}">{esc(f["name"])}</a> <span style="color:#7ac74f">● онлайн</span></div>' for f in online_fr) or '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
+    online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+(('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">'+"".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span><span style="color:#7ac74f;font-size:11px">● онлайн</span></a>' for f in online_fr)+'</div>') if online_fr else '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
     body = f"""<div class="profile"><div>
     <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
-    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#222;font-weight:bold;padding:12px;border-radius:10px">🎁 Подарок себе ✨</a></p>') if u["id"]==uid else ""}
+    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:#5b7fa6;color:#fff;font-weight:bold;padding:10px;border-radius:2px">Подарок себе</a></p>') if u["id"]==uid else ""}
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
@@ -1020,7 +1020,7 @@ def bot_upload():
     db().commit()
     return {"ok": True, "file": name}
 
-TG_BOT_TOKEN = "9216003823:AAGbZXresK9WsgT8hu6YSAqCbVXp7a5J6pY"
+TG_BOT_TOKEN = "8710116370:AAEF19EaoKV8YKIa4w1mGCWtI1_3zs3cp7E"
 @app.route("/api/bot/fileid", methods=["POST"])
 def bot_fileid():
     if request.headers.get("X-Bot-Secret") != BOT_SECRET:
