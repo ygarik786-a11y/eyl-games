@@ -1020,7 +1020,7 @@ def bot_upload():
     db().commit()
     return {"ok": True, "file": name}
 
-TG_BOT_TOKEN = "9216003823:AAGbZXresK9WsgT8hu6YSAqCbVXp7a5J6pY"
+TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "")
 @app.route("/api/bot/fileid", methods=["POST"])
 def bot_fileid():
     if request.headers.get("X-Bot-Secret") != BOT_SECRET:
