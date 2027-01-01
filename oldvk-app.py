@@ -903,6 +903,29 @@ def online_page():
     body="<div class='card'><h1>🟢 Сейчас онлайн</h1>"+("".join(f'<div class="person">{ava(x)}<div><a href="/id{x["id"]}"><b>{esc(x["name"])}</b></a> <span class="small">Online</span></div></div>' for x in rows) or '<p class="small">Сейчас никого нет</p>')+"</div>"
     return page("Сейчас онлайн", body)
 
+
+# --- Облачные сохранения игр E.Y.L Games ---
+@app.route("/api/gamesave/<game>/<user>", methods=["GET","POST","OPTIONS"])
+def api_gamesave(game,user):
+    from flask import jsonify, make_response
+    import re as _re, json as _json
+    if not _re.fullmatch(r"[a-z0-9_-]{1,40}",game) or not _re.fullmatch(r"[A-Za-z0-9_-]{1,40}",user):
+        return make_response("bad",400)
+    d=db(); d.execute("CREATE TABLE IF NOT EXISTS gamesaves(game TEXT,user TEXT,data TEXT,updated INTEGER,PRIMARY KEY(game,user))"); d.commit()
+    if request.method=="OPTIONS":
+        r=make_response("",204)
+    elif request.method=="POST":
+        data=request.get_data(as_text=True)[:200000]
+        try: _json.loads(data)
+        except Exception: return make_response("bad json",400)
+        d.execute("INSERT INTO gamesaves(game,user,data,updated) VALUES(?,?,?,?) ON CONFLICT(game,user) DO UPDATE SET data=excluded.data,updated=excluded.updated",(game,user,data,int(time.time()))); d.commit()
+        r=jsonify({"ok":True})
+    else:
+        row=d.execute("SELECT data,updated FROM gamesaves WHERE game=? AND user=?",(game,user)).fetchone()
+        r=jsonify({"data":_json.loads(row[0]) if row else None,"updated":row[1] if row else 0})
+    r.headers["Access-Control-Allow-Origin"]="*"; r.headers["Access-Control-Allow-Methods"]="GET,POST,OPTIONS"; r.headers["Access-Control-Allow-Headers"]="Content-Type"
+    return r
+
 @app.route("/admin")
 def admin_panel():
     u = current_user()
