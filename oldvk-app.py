@@ -479,7 +479,8 @@ def profile(uid):
         else:
             acts += f'<form method="post" action="/friend/{uid}"><button>Добавить в друзья</button></form>'
         acts += f'<a href="/gifts/{uid}">Отправить подарок</a><a href="/photos">Фотографии с ней</a><a href="/videos">Видеозаписи с ней</a>'
-    gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 12", (uid,)).fetchall() if can(uid,"gifts",u["id"]) else []
+    gift_rows = db().execute("SELECT gifts.*, users.name sender FROM gifts JOIN users ON users.id=gifts.frm WHERE gifts.dst=? ORDER BY gifts.id DESC LIMIT 8", (uid,)).fetchall() if can(uid,"gifts",u["id"]) else []
+    gift_total = db().execute("SELECT COUNT(*) c FROM gifts WHERE dst=?", (uid,)).fetchone()["c"] if can(uid,"gifts",u["id"]) else 0
     if not can(uid,"friends",u["id"]): friends=[]
     if not can(uid,"wall",u["id"]): posts=[x for x in posts if x["author"]==uid]
     import time as _t
@@ -499,8 +500,9 @@ def profile(uid):
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
-    <div class="card"><h2><a href="/gifts/list/{uid}">Подарки</a></h2>
-    <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#2b2b2e;border:1px solid #444;text-align:center;font-size:36px;flex:0 0 64px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden">{gift_html(g["gift"],64)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div>
+    <div class="card" style="padding:0;overflow:hidden"><div style="background:#e9edf1;padding:7px 10px;display:flex;justify-content:space-between;align-items:center"><b style="color:#45688e">Подарки</b><span class="small"><a href="/gifts/{uid}">Отправить подарок</a> | <a href="/gifts/list/{uid}">Все</a></span></div>
+    <div style="padding:8px 10px"><div class="small" style="margin-bottom:8px">{gift_total} подарков</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#fff;text-align:center;font-size:44px;height:72px;display:flex;align-items:center;justify-content:center;overflow:hidden">{gift_html(g["gift"],72)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>{online_html}
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
