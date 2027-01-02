@@ -682,17 +682,24 @@ def api_newmsg():
     last=db().execute("SELECT COALESCE(MAX(id),0) m FROM messages WHERE dst=?",(u["id"],)).fetchone()["m"]
     return {"last":last,"msgs":[{"id":r["id"],"frm":r["frm"],"name":r["name"],"avatar":file_url(r["avatar"]) if r["avatar"] else "/static/swan.jpg","text":(r["text"] or "")[:120]} for r in rows]}
 
+
+def dialogs_html(u, active=None):
+    rows=db().execute("""SELECT users.*, MAX(messages.id) mid FROM messages JOIN users ON users.id=CASE WHEN messages.frm=? THEN messages.dst ELSE messages.frm END WHERE messages.frm=? OR messages.dst=? GROUP BY users.id ORDER BY mid DESC""",(u["id"],u["id"],u["id"])).fetchall()
+    out='<div style="padding:10px;border-bottom:1px solid #e7e8ec"><input placeholder="Поиск" style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid #d3d9de;border-radius:8px;background:#f0f2f5"></div>'
+    for r in rows:
+        last=db().execute("SELECT text,created,frm FROM messages WHERE (frm=? AND dst=?) OR (frm=? AND dst=?) ORDER BY id DESC LIMIT 1",(u["id"],r["id"],r["id"],u["id"])).fetchone()
+        unread=db().execute("SELECT COUNT(*) c FROM messages WHERE frm=? AND dst=? AND read=0",(r["id"],u["id"])).fetchone()["c"]
+        bg="#5181b8" if active==r["id"] else "#fff"; fg="#fff" if active==r["id"] else "#222"; sub="#dbe7f5" if active==r["id"] else "#818c99"
+        out+=f'<a href="/messages/{r["id"]}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;text-decoration:none;background:{bg};color:{fg};border-bottom:1px solid #e7e8ec"><img src="{esc(file_url(r["avatar"])) if r["avatar"] else "/static/swan.jpg"}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none"><span style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(r["name"])}</b><span style="display:block;color:{sub};font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc((last["text"] or "")[:60]) if last else ""}</span></span><span style="color:{sub};font-size:12px">{when(last["created"]) if last else ""}{f"<br><b style=\"background:#5181b8;color:#fff;border-radius:50%;padding:1px 7px\">{unread}</b>" if unread and active!=r["id"] else ""}</span></a>'
+    if not rows: out+='<p style="padding:14px;color:#818c99">Пока нет сообщений</p>'
+    return out
+
 @app.route("/messages")
 @login_required
 def messages():
-    u = me()
-    rows = db().execute("""SELECT users.*, MAX(messages.id) mid FROM messages
-        JOIN users ON users.id=CASE WHEN messages.frm=? THEN messages.dst ELSE messages.frm END
-        WHERE messages.frm=? OR messages.dst=? GROUP BY users.id ORDER BY mid DESC""", (u["id"],u["id"],u["id"])).fetchall()
-    body = "<div class='card'><h1>Мои Сообщения</h1>" + "".join(
-        f'<a href="/messages/{r["id"]}" style="display:flex;align-items:center;gap:12px;padding:14px 10px;border-bottom:1px solid #e3e8ee;text-decoration:none;color:#222;font-size:17px">{ava(r)}<b style="color:#45688e">{esc(r["name"])}</b><span style="margin-left:auto;color:#7a8a9a">›</span></a>' for r in rows)
-    if not rows: body += "<p>Пока нет сообщений. Найди человека в разделе Люди.</p>"
-    return page("Сообщения", body + "</div>")
+    u=me()
+    body=f'<div style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div style="width:320px;max-width:100%;border-right:1px solid #e7e8ec">{dialogs_html(u)}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:#818c99;padding:30px;text-align:center">Выберите диалог слева</div></div>'
+    return page("Сообщения", body)
 
 @app.route("/messages/<int:uid>", methods=["GET","POST"])
 @login_required
@@ -708,9 +715,8 @@ def dialog(uid):
         return redirect(f"/messages/{uid}")
     db().execute("UPDATE messages SET read=1 WHERE frm=? AND dst=?", (uid,u["id"])); db().commit()
     rows = db().execute("SELECT * FROM messages WHERE (frm=? AND dst=?) OR (frm=? AND dst=?) ORDER BY id", (u["id"],uid,uid,u["id"])).fetchall()
-    body = f"<div class='card'><h1>{esc(p['name'])}</h1>" + "".join(
-        f'<div class="msg{" mine" if m["frm"]==u["id"] else ""}">{esc(m["text"])}<div class="small">{when(m["created"])}</div></div>' for m in rows)
-    body += f'<form method="post"><textarea name="text" placeholder="Написать сообщение..." required></textarea><button class="btn">Отправить</button></form></div>'
+    msgs="".join(f'<div style="display:flex;gap:8px;margin:12px 0;{"flex-direction:row-reverse" if m["frm"]==u["id"] else ""}"><img src="{esc(file_url((p if m["frm"]!=u["id"] else u)["avatar"])) if (p if m["frm"]!=u["id"] else u)["avatar"] else "/static/swan.jpg"}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none"><div style="max-width:72%;background:{"#d9e8f7" if m["frm"]==u["id"] else "#f0f2f5"};color:#222;border-radius:12px;padding:9px 13px"><b style="color:#45688e;font-size:13px">{esc(p["name"] if m["frm"]!=u["id"] else u["name"])}</b><div>{esc(m["text"])}</div><div style="color:#818c99;font-size:11px;text-align:right">{when(m["created"])}</div></div></div>' for m in rows)
+    body=f'<div style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div class="dlg-list" style="width:320px;border-right:1px solid #e7e8ec">{dialogs_html(u,uid)}</div><div style="flex:1;display:flex;flex-direction:column;min-width:0"><div style="padding:12px 16px;border-bottom:1px solid #e7e8ec;display:flex;gap:10px;align-items:center"><a href="/messages" style="color:#45688e;text-decoration:none;font-size:20px">‹</a><img src="{esc(file_url(p["avatar"])) if p["avatar"] else "/static/swan.jpg"}" style="width:40px;height:40px;border-radius:50%;object-fit:cover"><a href="/id{uid}" style="color:#222;text-decoration:none"><b>{esc(p["name"])}</b></a></div><div style="flex:1;overflow-y:auto;padding:6px 16px;max-height:62vh">{msgs or "<p style=\"color:#818c99;text-align:center\">Напишите первое сообщение</p>"}</div><form method="post" style="display:flex;gap:8px;padding:12px;border-top:1px solid #e7e8ec;background:#fafbfc"><input name="text" placeholder="Написать сообщение..." required style="flex:1;padding:11px 14px;border:1px solid #d3d9de;border-radius:8px;min-width:0"><button style="background:#5181b8;color:#fff;border:0;border-radius:8px;padding:11px 22px;font-weight:bold;cursor:pointer">Отправить</button></form></div></div><style>@media(max-width:760px){{.dlg-list{{display:none}}}}</style>'
     return page("Сообщения", body)
 
 @app.route("/photos", methods=["GET","POST"])
