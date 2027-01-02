@@ -505,7 +505,7 @@ def profile(uid):
     online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+(('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">'+"".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span><span style="color:#7ac74f;font-size:11px">● онлайн</span></a>' for f in online_fr)+'</div>') if online_fr else '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
     body = f"""<div class="profile"><div>
     <div class="card"><a href="/avatars/{uid}">{ava(p,"pava")}</a><div class="pact">{acts}</div>
-    <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:#5b7fa6;color:#fff;font-weight:bold;padding:10px;border-radius:2px">Подарок себе</a></p>') if u["id"]==uid else ""}
+    {('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:#5b7fa6;color:#fff;font-weight:bold;padding:10px;border-radius:2px">Подарок себе</a></p>') if u["id"]==uid else ""}
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
@@ -1130,8 +1130,9 @@ def admin_panel():
     <input type="file" name="gift_file" accept="image/*" style="padding:6px">
     <button class="wp-btn">Добавить подарок</button></form>
     <p style="color:#646970">Картинка подарка загружается прямо на сайте в облако ZXC, без Telegram-бота.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{gift_html(r["gift"],32)} <span style="font-size:13px">{esc(r["name"])}</span><form method="post" action="/admin/gifts/price/{r['id']}" style="display:flex;gap:4px;margin-top:4px"><input name="price" type="number" min="0" value="{r['price'] if r['price'] is not None else 5}" style="width:60px"><button class="wp-btn">Цена</button></form></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
-    <h2 id="users">👥 Пользователи</h2><table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{gift_html(r["gift"],32)} <span style="font-size:13px">{esc(r["name"])}</span><form method="post" action="/admin/gifts/price/{r['id']}" style="display:flex;gap:4px;margin-top:4px"><input name="price" type="number" min="0" value="{r['price'] if r['price'] is not None else 5}" style="width:60px"><button class="wp-btn">Цена</button></form><form method="post" action="/admin/gifts/delete/{r['id']}" onsubmit="return confirm(&quot;Удалить этот подарок из каталога?&quot;)"><button class="wp-btn" style="background:#b71c1c!important;margin-top:4px">Удалить подарок</button></form></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
+<h3 style="color:#fff">Подарки у людей</h3>{''.join(f'<div style="background:#111;border:1px solid #444;color:#fff;padding:8px 12px;margin-bottom:6px;display:flex;gap:10px;align-items:center">{gift_html(g["gift"],44)}<span><b>{esc(g["sender"])}</b> → <b>{esc(g["receiver"])}</b><br><span style="color:#646970">{when(g["created"])}</span></span><form method="post" action="/admin/gifts/sent/delete/{g["id"]}" onsubmit="return confirm(&quot;Удалить этот подарок у человека?&quot;)" style="margin-left:auto"><button class="wp-btn" style="background:#b71c1c!important">Удалить</button></form></div>' for g in db().execute("SELECT gifts.*, a.name sender, b.name receiver FROM gifts JOIN users a ON a.id=gifts.frm JOIN users b ON b.id=gifts.dst ORDER BY gifts.id DESC LIMIT 100").fetchall()) or '<p>Подарков пока нет</p>'}
+        <h2 id="users">👥 Пользователи</h2><table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
     </main></div></body></html>"""
     return html
 
@@ -1221,6 +1222,22 @@ def tgfile(fid):
     path = info["result"]["file_path"]
     data = urllib.request.urlopen(f"https://api.telegram.org/file/bot{TG_BOT_TOKEN}/{path}", timeout=60).read()
     return Response(data, mimetype="application/octet-stream")
+
+@app.route("/admin/gifts/delete/<int:gid>", methods=["POST"])
+@login_required
+def admin_gift_delete(gid):
+    u=me()
+    if not u["admin"]: abort(403)
+    db().execute("DELETE FROM gift_catalog WHERE id=?",(gid,));db().commit()
+    return redirect("/admin#gifts")
+
+@app.route("/admin/gifts/sent/delete/<int:gid>", methods=["POST"])
+@login_required
+def admin_sent_gift_delete(gid):
+    u=me()
+    if not u["admin"]: abort(403)
+    db().execute("DELETE FROM gifts WHERE id=?",(gid,));db().commit()
+    return redirect("/admin#gifts")
 
 @app.route("/admin/gifts/price/<int:gid>", methods=["POST"])
 def admin_gift_price(gid):
