@@ -10,7 +10,7 @@ UP = os.path.join(BASE, "static", "uploads_oldvk")
 os.makedirs(UP, exist_ok=True)
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "oldvk-vlebedine-secret-2026")
-app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 
 def db():
     if "db" not in g:
@@ -105,13 +105,21 @@ def can(owner,k,viewer):
 def gift_html(g, size=52):
     if str(g).startswith("tg:"):
         return f'<img src="/tgfile/{esc(str(g)[3:])}" style="width:{size}px;height:{size}px;object-fit:cover;display:block">'
+    if str(g).startswith("http://") or str(g).startswith("https://"):
+        return f'<img src="{esc(g)}" style="width:{size}px;height:{size}px;object-fit:cover;display:block">'
     return esc(g)
 def esc(s):
     return (str(s or "").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace('"',"&quot;"))
 
+def file_url(v):
+    s = str(v or "")
+    if s.startswith("tg:"): return "/tgfile/" + s[3:]
+    if s.startswith("http://") or s.startswith("https://"): return s
+    return "/static/uploads_oldvk/" + s
+
 def ava(u, cls="ava"):
     if u and u["avatar"]:
-        return f'<img class="{cls}" src="/static/uploads_oldvk/{esc(u["avatar"])}">'
+        return f'<img class="{cls}" src="{esc(file_url(u["avatar"]))}">' 
     letter = esc((u["name"] or "?")[:1].upper()) if u else "?"
     return f'<div class="{cls} noava">{letter}</div>'
 
@@ -270,7 +278,7 @@ def page(title, body):
         if u["admin"]:
             side = side.replace('<a href="/logout">Выйти</a>', '<a href="/admin">Моя админка</a><a href="/logout">Выйти</a>')
         drawer = f'''<div class="dsearch"><form action="/people"><input name="q" placeholder="Поиск"></form></div>
-        <a class="duser" href="/id{u['id']}"><img src="{('/static/uploads_oldvk/'+esc(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></a>
+        <a class="duser" href="/id{u['id']}"><img src="{esc(file_url(u['avatar'])) if u['avatar'] else '/static/swan.jpg'}"><b>{esc(u['name'])}</b></a>
         <a href="/news">📰 Новости</a><a href="/messages">💬 Ответы</a><a href="/messages">✉️ Сообщения</a>
         <a href="/friends">👤 Друзья</a><a href="/groups">👥 Группы</a><a href="/photos">📷 Фотографии</a>
         <a href="/videos">🎬 Видеозаписи</a><a href="/audios">🎵 Аудиозаписи</a>
@@ -307,10 +315,41 @@ def post_html(p):
     </div></div></div>"""
 
 def save_file(f, kinds):
+    if not f or not f.filename: return None
     ext = os.path.splitext(f.filename or "")[1].lower().lstrip(".")
     if ext not in kinds: return None
     name = secrets.token_hex(10) + "." + ext
-    f.save(os.path.join(UP, name))
+    data = f.read()
+    if not data: return None
+    # Second storage for Vlebedine: ZXC free file hosting.
+    # Direct CDN link is stored in DB; local AlwaysData copy is only a fallback.
+    try:
+        import json, mimetypes, urllib.request
+        boundary = "----vlebedine" + secrets.token_hex(12)
+        ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        body = (
+            ("--" + boundary + "\r\n").encode()
+            + ('Content-Disposition: form-data; name="file"; filename="' + name + '"\r\n').encode()
+            + ("Content-Type: " + ctype + "\r\n\r\n").encode()
+            + data
+            + ("\r\n--" + boundary + "--\r\n").encode()
+        )
+        headers = {
+            "Content-Type": "multipart/form-data; boundary=" + boundary,
+            "User-Agent": "Mozilla/5.0",
+        }
+        key = os.environ.get("ZXC_API_KEY", "").strip()
+        if key: headers["X-API-Key"] = key
+        req = urllib.request.Request("https://upload.zxcinc.dev/upload", data=body, headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            out = json.loads(resp.read().decode("utf-8", "replace"))
+        url = out.get("directUrl") or out.get("url")
+        if out.get("ok") and url and str(url).startswith("https://"):
+            return str(url)
+    except Exception:
+        pass
+    with open(os.path.join(UP, name), "wb") as fh:
+        fh.write(data)
     return name
 
 
@@ -421,8 +460,8 @@ def profile(uid):
     else:
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' + "".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет друзей</p>'
-    subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="/static/uploads_oldvk/{esc(f["avatar"])}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
-    ph = "".join(f'<a href="/photos"><img style="width:100%;height:80px;object-fit:cover" src="{("/tgfile/"+esc(x["file"][3:])) if str(x["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(x["file"])}"></a>' for x in photos)
+    subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="{esc(file_url(f["avatar"]))}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
+    ph = "".join(f'<a href="/photos"><img style="width:100%;height:80px;object-fit:cover" src="{esc(file_url(x["file"]))}"></a>' for x in photos)
     if u["id"] == uid:
         acts = ''
     else:
@@ -660,7 +699,7 @@ def photos():
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
     body = """<div class="card"><h1>Мои Фотографии</h1><form method="post" enctype="multipart/form-data"><input type="file" name="photo" accept="image/*" required><button class="btn">Загрузить фото</button></form></div><div class="grid">"""
-    body += "".join(f'<div class="card"><img src="{("/tgfile/"+esc(r["file"][3:])) if str(r["file"]).startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form><form method="post" action="/photos/{r["id"]}/delete"><button class="btn">Удалить фото</button></form></div>' for r in rows)
+    body += "".join(f'<div class="card"><img src="{esc(file_url(r["file"]))}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form><form method="post" action="/photos/{r["id"]}/delete"><button class="btn">Удалить фото</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
 @app.route("/photos/<int:pid>/avatar", methods=["POST"])
@@ -689,7 +728,7 @@ def audios():
         return redirect("/audios")
     rows = db().execute("SELECT * FROM media WHERE kind='audio' ORDER BY id DESC").fetchall()
     body = """<div class="card"><h1>Мои Аудиозаписи</h1><form method="post" enctype="multipart/form-data"><input name="title" placeholder="Название"><input type="file" name="file" accept="audio/*" required><button class="btn">Загрузить музыку</button></form></div>"""
-    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="{("/tgfile/"+esc(r["file"][3:])) if r["file"].startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"></audio></div>' for r in rows)
+    body += "".join(f'<div class="card"><b>{esc(r["title"])}</b><br><audio controls src="{esc(file_url(r["file"]))}"></audio></div>' for r in rows)
     return page("Аудиозаписи", body)
 
 @app.route("/videos", methods=["GET","POST"])
@@ -711,7 +750,7 @@ def videos():
     rows = db().execute("SELECT * FROM media WHERE kind IN ('video','youtube') ORDER BY id DESC").fetchall()
     body = """<div class="card"><h1>Мои Видеозаписи</h1><form method="post" enctype="multipart/form-data"><input name="title" placeholder="Название"><input type="file" name="file" accept="video/*" required><button class="btn">Загрузить видео</button></form><p class="small">Или вставь ссылку YouTube:</p>
     <form method="post"><input name="youtube" placeholder="Ссылка YouTube"><input name="title" placeholder="Название"><button class="btn">Добавить видео с YouTube</button></form></div>"""
-    body += "".join((f'<div class="card"><b>{esc(r["title"])}</b><br><iframe width="100%" height="315" src="https://www.youtube.com/embed/{esc(r["file"])}" frameborder="0" allowfullscreen></iframe></div>' if r["kind"]=="youtube" else f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="{("/tgfile/"+esc(r["file"][3:])) if r["file"].startswith("tg:") else "/static/uploads_oldvk/"+esc(r["file"])}"></video></div>') for r in rows)
+    body += "".join((f'<div class="card"><b>{esc(r["title"])}</b><br><iframe width="100%" height="315" src="https://www.youtube.com/embed/{esc(r["file"])}" frameborder="0" allowfullscreen></iframe></div>' if r["kind"]=="youtube" else f'<div class="card"><b>{esc(r["title"])}</b><br><video controls style="width:100%" src="{esc(file_url(r["file"]))}"></video></div>') for r in rows)
     return page("Видеозаписи", body)
 
 @app.route("/groups", methods=["GET","POST"])
@@ -973,10 +1012,12 @@ def admin_panel():
     <h2 id="chats">💬 Переписки пользователей</h2>
     {''.join(f'<div style="background:#111;border:1px solid #444;color:#fff;padding:8px 12px;margin-bottom:6px"><b>{esc(m["sender"])}</b> → <b>{esc(m["receiver"])}</b> <span style="color:#646970">{when(m["created"])}</span><br>{esc(m["text"])}</div>' for m in db().execute("SELECT messages.*, a.name sender, b.name receiver FROM messages JOIN users a ON a.id=messages.frm JOIN users b ON b.id=messages.dst ORDER BY messages.id DESC LIMIT 100").fetchall()) or '<p>Переписок пока нет</p>'}
     <h2 id="gifts">🎁 Подарки</h2>
-    <form method="post" action="/admin/gifts/add" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <form method="post" action="/admin/gifts/add" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
     <input name="gift" placeholder="Эмодзи подарка, например 🦄" style="padding:6px">
     <input name="name" placeholder="Название подарка" style="padding:6px">
+    <input type="file" name="gift_file" accept="image/*" style="padding:6px">
     <button class="wp-btn">Добавить подарок</button></form>
+    <p style="color:#646970">Картинка подарка загружается прямо на сайте в облако ZXC, без Telegram-бота.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{''.join(f'<span style="background:#111;border:1px solid #444;color:#fff;border-radius:6px;padding:8px 12px;font-size:24px">{gift_html(r["gift"],32)} <span style="font-size:13px">{esc(r["name"])}</span><form method="post" action="/admin/gifts/price/{r['id']}" style="display:flex;gap:4px;margin-top:4px"><input name="price" type="number" min="0" value="{r['price'] if r['price'] is not None else 5}" style="width:60px"><button class="wp-btn">Цена</button></form></span>' for r in db().execute("SELECT * FROM gift_catalog ORDER BY id").fetchall())}</div>
     <h2 id="users">👥 Пользователи</h2><table><tr><th></th><th>Имя пользователя</th><th>Имя</th><th>Email</th><th>Роль</th><th>Записи</th><th>Рейтинг</th></tr>{rows}</table>
     </main></div></body></html>"""
@@ -1078,8 +1119,14 @@ def admin_gift_price(gid):
 @app.route("/admin/gifts/add", methods=["POST"])
 @login_required
 def admin_gifts_add():
-    if me()["admin"] and request.form.get("gift"):
-        db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (request.form["gift"].strip(), request.form.get("name","").strip() or request.form["gift"].strip())); db().commit()
+    if me()["admin"]:
+        gift = request.form.get("gift","").strip()
+        f = request.files.get("gift_file")
+        if f and f.filename:
+            saved = save_file(f, {"jpg","jpeg","png","gif","webp"})
+            if saved: gift = saved
+        if gift:
+            db().execute("INSERT INTO gift_catalog(gift,name) VALUES(?,?)", (gift, request.form.get("name","").strip() or gift)); db().commit()
     return redirect("/admin")
 
 @app.route("/admin/info/<int:uid>", methods=["POST"])
