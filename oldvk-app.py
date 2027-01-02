@@ -690,7 +690,7 @@ def messages():
         JOIN users ON users.id=CASE WHEN messages.frm=? THEN messages.dst ELSE messages.frm END
         WHERE messages.frm=? OR messages.dst=? GROUP BY users.id ORDER BY mid DESC""", (u["id"],u["id"],u["id"])).fetchall()
     body = "<div class='card'><h1>Мои Сообщения</h1>" + "".join(
-        f'<div class="person">{ava(r)}<a href="/messages/{r["id"]}">{esc(r["name"])}</a></div>' for r in rows)
+        f'<a href="/messages/{r["id"]}" style="display:flex;align-items:center;gap:12px;padding:14px 10px;border-bottom:1px solid #e3e8ee;text-decoration:none;color:#222;font-size:17px">{ava(r)}<b style="color:#45688e">{esc(r["name"])}</b><span style="margin-left:auto;color:#7a8a9a">›</span></a>' for r in rows)
     if not rows: body += "<p>Пока нет сообщений. Найди человека в разделе Люди.</p>"
     return page("Сообщения", body + "</div>")
 
