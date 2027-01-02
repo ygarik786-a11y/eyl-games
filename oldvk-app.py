@@ -43,6 +43,11 @@ def init():
     CREATE TABLE IF NOT EXISTS photo_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, photo INTEGER, author INTEGER, text TEXT, created INTEGER);
     CREATE TABLE IF NOT EXISTS photo_likes(photo INTEGER, user INTEGER, PRIMARY KEY(photo,user));
     """)
+    for col in ("attach","attach_kind"):
+        try:
+            d.execute(f"ALTER TABLE messages ADD COLUMN {col} TEXT DEFAULT ''")
+        except Exception:
+            pass
     try:
         d.execute("ALTER TABLE photos ADD COLUMN is_avatar INTEGER DEFAULT 0")
     except Exception:
@@ -683,6 +688,18 @@ def api_newmsg():
     return {"last":last,"msgs":[{"id":r["id"],"frm":r["frm"],"name":r["name"],"avatar":file_url(r["avatar"]) if r["avatar"] else "/static/swan.jpg","text":(r["text"] or "")[:120]} for r in rows]}
 
 
+def attach_html(m):
+    try:
+        a=m["attach"]; k=m["attach_kind"]
+    except Exception:
+        return ""
+    if not a: return ""
+    url=file_url(a)
+    if k=="photo": return f'<a href="{esc(url)}" target="_blank"><img src="{esc(url)}" style="max-width:260px;width:100%;border-radius:8px;margin-top:6px;display:block"></a>'
+    if k=="video": return f'<video src="{esc(url)}" controls style="max-width:300px;width:100%;border-radius:8px;margin-top:6px"></video>'
+    if k=="audio": return f'<audio src="{esc(url)}" controls style="width:260px;max-width:100%;margin-top:6px"></audio>'
+    return f'<a href="{esc(url)}" target="_blank" style="color:#45688e">📎 Файл</a>'
+
 def dialogs_html(u, active=None):
     rows=db().execute("""SELECT users.*, MAX(messages.id) mid FROM messages JOIN users ON users.id=CASE WHEN messages.frm=? THEN messages.dst ELSE messages.frm END WHERE messages.frm=? OR messages.dst=? GROUP BY users.id ORDER BY mid DESC""",(u["id"],u["id"],u["id"])).fetchall()
     out='<div style="padding:10px;border-bottom:1px solid #e7e8ec"><input placeholder="Поиск" style="width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid #d3d9de;border-radius:8px;background:#f0f2f5"></div>'
@@ -698,7 +715,7 @@ def dialogs_html(u, active=None):
 @login_required
 def messages():
     u=me()
-    body=f'<div style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div style="width:320px;max-width:100%;border-right:1px solid #e7e8ec">{dialogs_html(u)}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:#818c99;padding:30px;text-align:center">Выберите диалог слева</div></div>'
+    body=f'<style>body.dark .vkmsg,body.dark-theme .vkmsg{{background:#1c1d1f!important;border-color:#333!important;color:#eee}}body.dark .vkmsg .dlg-list,body.dark-theme .vkmsg .dlg-list{{border-color:#333}}body.dark .vkmsg a,body.dark-theme .vkmsg a{{color:#eee}}body.dark .vkmsg input,body.dark-theme .vkmsg input{{background:#2a2b2e;color:#eee;border-color:#444}}</style><div class="vkmsg" style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div class="dlg-list" style="width:320px;max-width:100%;border-right:1px solid #e7e8ec">{dialogs_html(u)}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:#818c99;padding:30px;text-align:center">Выберите диалог слева</div></div>'
     return page("Сообщения", body)
 
 @app.route("/messages/<int:uid>", methods=["GET","POST"])
@@ -710,13 +727,22 @@ def dialog(uid):
         return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🦢</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         text = request.form.get("text","").strip()
-        if text and can(uid,"messages",u["id"]):
-            db().execute("INSERT INTO messages(frm,dst,text,created) VALUES(?,?,?,?)", (u["id"],uid,text,int(time.time()))); db().commit()
+        attach=""; kind=""
+        f=request.files.get("attach")
+        if f and f.filename:
+            ext=f.filename.rsplit(".",1)[-1].lower() if "." in f.filename else ""
+            if ext in {"jpg","jpeg","png","gif","webp"}: kind="photo"
+            elif ext in {"mp4","webm","mov"}: kind="video"
+            elif ext in {"mp3","wav","ogg","m4a"}: kind="audio"
+            else: kind="file"
+            attach=save_file(f,{"jpg","jpeg","png","gif","webp","mp4","webm","mov","mp3","wav","ogg","m4a","pdf","zip"}) or ""
+        if (text or attach) and can(uid,"messages",u["id"]):
+            db().execute("INSERT INTO messages(frm,dst,text,created,attach,attach_kind) VALUES(?,?,?,?,?,?)", (u["id"],uid,text,int(time.time()),attach,kind)); db().commit()
         return redirect(f"/messages/{uid}")
     db().execute("UPDATE messages SET read=1 WHERE frm=? AND dst=?", (uid,u["id"])); db().commit()
     rows = db().execute("SELECT * FROM messages WHERE (frm=? AND dst=?) OR (frm=? AND dst=?) ORDER BY id", (u["id"],uid,uid,u["id"])).fetchall()
-    msgs="".join(f'<div style="display:flex;gap:8px;margin:12px 0;{"flex-direction:row-reverse" if m["frm"]==u["id"] else ""}"><img src="{esc(file_url((p if m["frm"]!=u["id"] else u)["avatar"])) if (p if m["frm"]!=u["id"] else u)["avatar"] else "/static/swan.jpg"}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;flex:none"><div style="max-width:72%;background:{"#d9e8f7" if m["frm"]==u["id"] else "#f0f2f5"};color:#222;border-radius:12px;padding:9px 13px"><b style="color:#45688e;font-size:13px">{esc(p["name"] if m["frm"]!=u["id"] else u["name"])}</b><div>{esc(m["text"])}</div><div style="color:#818c99;font-size:11px;text-align:right">{when(m["created"])}</div></div></div>' for m in rows)
-    body=f'<div style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div class="dlg-list" style="width:320px;border-right:1px solid #e7e8ec">{dialogs_html(u,uid)}</div><div style="flex:1;display:flex;flex-direction:column;min-width:0"><div style="padding:12px 16px;border-bottom:1px solid #e7e8ec;display:flex;gap:10px;align-items:center"><a href="/messages" style="color:#45688e;text-decoration:none;font-size:20px">‹</a><img src="{esc(file_url(p["avatar"])) if p["avatar"] else "/static/swan.jpg"}" style="width:40px;height:40px;border-radius:4px;object-fit:cover"><a href="/id{uid}" style="color:#222;text-decoration:none"><b>{esc(p["name"])}</b></a></div><div style="flex:1;overflow-y:auto;padding:6px 16px;max-height:62vh">{msgs or "<p style=\"color:#818c99;text-align:center\">Напишите первое сообщение</p>"}</div><form method="post" style="display:flex;gap:8px;padding:12px;border-top:1px solid #e7e8ec;background:#fafbfc"><input name="text" placeholder="Написать сообщение..." required style="flex:1;padding:11px 14px;border:1px solid #d3d9de;border-radius:8px;min-width:0"><button style="background:#5181b8;color:#fff;border:0;border-radius:8px;padding:11px 22px;font-weight:bold;cursor:pointer">Отправить</button></form></div></div><style>@media(max-width:760px){{.dlg-list{{display:none}}}}</style>'
+    msgs="".join(f'<div style="display:flex;gap:8px;margin:12px 0;{"flex-direction:row-reverse" if m["frm"]==u["id"] else ""}"><img src="{esc(file_url((p if m["frm"]!=u["id"] else u)["avatar"])) if (p if m["frm"]!=u["id"] else u)["avatar"] else "/static/swan.jpg"}" style="width:36px;height:36px;border-radius:4px;object-fit:cover;flex:none"><div style="max-width:72%;background:{"#d9e8f7" if m["frm"]==u["id"] else "#f0f2f5"};color:#222;border-radius:12px;padding:9px 13px"><b style="color:#45688e;font-size:13px">{esc(p["name"] if m["frm"]!=u["id"] else u["name"])}</b><div>{esc(m["text"])}</div>{attach_html(m)}<div style="color:#818c99;font-size:11px;text-align:right">{when(m["created"])}</div></div></div>' for m in rows)
+    body=f'<style>body.dark .vkmsg,body.dark-theme .vkmsg{{background:#1c1d1f!important;border-color:#333!important;color:#eee}}body.dark .vkmsg .dlg-list,body.dark-theme .vkmsg .dlg-list{{border-color:#333}}body.dark .vkmsg a,body.dark-theme .vkmsg a{{color:#eee}}body.dark .vkmsg input,body.dark-theme .vkmsg input{{background:#2a2b2e;color:#eee;border-color:#444}}</style><div class="vkmsg" style="display:flex;background:#fff;border:1px solid #dce1e6;border-radius:8px;overflow:hidden;min-height:70vh"><div class="dlg-list" style="width:320px;border-right:1px solid #e7e8ec">{dialogs_html(u,uid)}</div><div style="flex:1;display:flex;flex-direction:column;min-width:0"><div style="padding:12px 16px;border-bottom:1px solid #e7e8ec;display:flex;gap:10px;align-items:center"><a href="/messages" style="color:#45688e;text-decoration:none;font-size:20px">‹</a><img src="{esc(file_url(p["avatar"])) if p["avatar"] else "/static/swan.jpg"}" style="width:40px;height:40px;border-radius:4px;object-fit:cover"><a href="/id{uid}" style="color:#222;text-decoration:none"><b>{esc(p["name"])}</b></a></div><div style="flex:1;overflow-y:auto;padding:6px 16px;max-height:62vh">{msgs or "<p style=\"color:#818c99;text-align:center\">Напишите первое сообщение</p>"}</div><form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;padding:12px;border-top:1px solid #e7e8ec;background:#fafbfc;align-items:center"><label title="Прикрепить фото, видео или музыку" style="cursor:pointer;font-size:24px;color:#45688e;padding:4px">📎<input type="file" name="attach" accept="image/*,video/*,audio/*" style="display:none" onchange="this.title=this.files[0].name"></label><input name="text" placeholder="Написать сообщение..." style="flex:1;padding:11px 14px;border:1px solid #d3d9de;border-radius:8px;min-width:0"><button style="background:#5181b8;color:#fff;border:0;border-radius:8px;padding:11px 22px;font-weight:bold;cursor:pointer">Отправить</button></form></div></div><style>@media(max-width:760px){{.dlg-list{{display:none}}}}</style>'
     return page("Сообщения", body)
 
 @app.route("/photos", methods=["GET","POST"])
