@@ -697,7 +697,9 @@ def attach_html(m):
         return ""
     if not a: return ""
     url=file_url(a)
-    if k=="photo": return f'<a href="{esc(url)}" target="_blank"><img src="{esc(url)}" style="max-width:260px;width:100%;border-radius:8px;margin-top:6px;display:block"></a>'
+    if k=="photo":
+        if '/kolobki/' in url: return f'<img src="{esc(url)}" style="width:72px;height:72px;object-fit:contain;display:block;margin-top:4px">'
+        return f'<a href="{esc(url)}" target="_blank"><img src="{esc(url)}" style="max-width:260px;width:100%;border-radius:8px;margin-top:6px;display:block"></a>'
     if k=="video": return f'<video src="{esc(url)}" controls style="max-width:300px;width:100%;border-radius:8px;margin-top:6px"></video>'
     if k=="audio": return f'<audio src="{esc(url)}" controls style="width:260px;max-width:100%;margin-top:6px"></audio>'
     return f'<a href="{esc(url)}" target="_blank" style="color:#45688e">📎 Файл</a>'
