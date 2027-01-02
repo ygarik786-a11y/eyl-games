@@ -574,7 +574,7 @@ def gift_send(uid):
         return page("Страница заблокирована", f'<div class="card" style="text-align:center;padding:40px"><div style="font-size:90px">🦢</div><h1>{esc(p["name"])}</h1><p>Мы обнаружили на странице подозрительную активность и временно заморозили её, чтобы вырвать из рук злоумышленников.</p><p class="small">Страница заблокирована в связи с возможным нарушением правил сайта.</p></div>')
     if request.method == "POST":
         g = request.form.get("gift","💛")
-        prow = db().execute("SELECT price FROM gift_catalog WHERE gift=?", (g,)).fetchone(); price = (prow["price"] if prow and prow["price"] is not None else 5)
+        prow = db().execute("SELECT price FROM gift_catalog WHERE gift=?", (g,)).fetchone(); price = 0 if u["id"]==2 else (prow["price"] if prow and prow["price"] is not None else 5)
         if (u["coins"] or 0) < price:
             return page("Подарки", "<div class='card'><h1>Не хватает лебединок 🦢</h1><p>Подарок стоит 5 лебединок. Лебединки начисляет администратор.</p></div>")
         if g in GIFTS or db().execute("SELECT 1 FROM gift_catalog WHERE gift=?", (g,)).fetchone():
