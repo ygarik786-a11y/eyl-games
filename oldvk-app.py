@@ -301,7 +301,16 @@ def page(title, body):
 <div class="doverlay" onclick="document.querySelector('.drawer').classList.remove('open');this.classList.remove('open')"></div>
 <nav class="drawer">{drawer}</nav>
 <div class="wrap">{side}<main>{body}</main></div>
-<script>if(localStorage.oldvkdark=='1')document.body.classList.add('dark')</script></body></html>"""
+<script>if(localStorage.oldvkdark=='1')document.body.classList.add('dark')</script><script>
+(function(){{var last=localStorage.vlebLastMsg?parseInt(localStorage.vlebLastMsg):null;
+function klek(){{try{{var c=new (window.AudioContext||window.webkitAudioContext)();[0,140].forEach(function(d){{var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.25,c.currentTime+d/1000);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d/1000+.12);o.connect(g);g.connect(c.destination);o.start(c.currentTime+d/1000);o.stop(c.currentTime+d/1000+.13)}})}}catch(e){{}}}}
+function toast(m){{var d=document.createElement('a');d.href='/messages/'+m.frm;d.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;background:#fff;color:#222;border:1px solid #b8c6d6;border-left:5px solid #4c75a3;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:10px 14px;display:flex;gap:10px;align-items:center;max-width:320px;text-decoration:none;animation:vlebUp .35s ease';
+d.innerHTML='<img src="'+m.avatar+'" style="width:46px;height:46px;border-radius:8px;object-fit:cover"><span><b style="color:#45688e">'+m.name+'</b><br><span style="font-size:13px">'+m.text.replace(/</g,'&lt;')+'</span></span>';
+document.body.appendChild(d);klek();setTimeout(function(){{d.style.opacity='0';d.style.transition='opacity .5s';setTimeout(function(){{d.remove()}},550)}},7000)}}
+var st=document.createElement('style');st.textContent='@keyframes vlebUp{{from{{transform:translateY(80px);opacity:0}}to{{transform:none;opacity:1}}}}';document.head.appendChild(st);
+function poll(){{fetch('/api/newmsg?after='+(last===null?999999999:last)).then(function(r){{return r.json()}}).then(function(j){{if(last===null){{last=j.last;localStorage.vlebLastMsg=last;return}}j.msgs.forEach(toast);if(j.last>last){{last=j.last;localStorage.vlebLastMsg=last}}}}).catch(function(){{}})}}
+poll();setInterval(poll,5000)}})();
+</script></body></html>"""
 
 def post_html(p):
     u = me()
@@ -664,6 +673,14 @@ def friends():
 def friend_accept(uid):
     db().execute("UPDATE friends SET status='ok' WHERE a=? AND b=?", (uid,me()["id"])); db().commit()
     return redirect("/friends")
+
+@app.route("/api/newmsg")
+@login_required
+def api_newmsg():
+    u=me(); after=int(request.args.get("after",0) or 0)
+    rows=db().execute("SELECT messages.id,messages.text,messages.frm,users.name,users.avatar FROM messages JOIN users ON users.id=messages.frm WHERE messages.dst=? AND messages.id>? ORDER BY messages.id",(u["id"],after)).fetchall()
+    last=db().execute("SELECT COALESCE(MAX(id),0) m FROM messages WHERE dst=?",(u["id"],)).fetchone()["m"]
+    return {"last":last,"msgs":[{"id":r["id"],"frm":r["frm"],"name":r["name"],"avatar":file_url(r["avatar"]) if r["avatar"] else "/static/swan.jpg","text":(r["text"] or "")[:120]} for r in rows]}
 
 @app.route("/messages")
 @login_required
