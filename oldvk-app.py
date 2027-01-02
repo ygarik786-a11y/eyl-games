@@ -500,9 +500,6 @@ def profile(uid):
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
     <p><a href="/photos">📷 добавить фотографии</a><br><a href="/settings">📇 Заполнить контакты</a></p></div>
-    <div class="card" style="padding:0;overflow:hidden"><div style="background:#e9edf1;padding:7px 10px;display:flex;justify-content:space-between;align-items:center"><b style="color:#45688e">Подарки</b><span class="small"><a href="/gifts/{uid}">Отправить подарок</a> | <a href="/gifts/list/{uid}">Все</a></span></div>
-    <div style="padding:8px 10px"><div class="small" style="margin-bottom:8px">{gift_total} подарков</div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#fff;text-align:center;font-size:44px;height:72px;display:flex;align-items:center;justify-content:center;overflow:hidden">{gift_html(g["gift"],72)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div></div>
     <div class="card"><h2>Друзья</h2><p class="small">[ {len(friends)} друг ]</p>{fr}</div>{online_html}
     <div class="card"><h2><a href="/photos">Фотоальбомы</a></h2><p class="small">{1 if photos else 0} альбом · {len(photos)} фотографий</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{ph}</div></div>
     </div><div>
@@ -516,6 +513,9 @@ def profile(uid):
     <div class="info-row"><b>Языки:</b><span>{esc(p['langs']) or '—'}</span></div>
     <p><a href="#" onclick="document.getElementById('moreinfo').style.display=document.getElementById('moreinfo').style.display=='block'?'none':'block';return false">Показать подробную информацию</a></p><div id="moreinfo" style="display:none"><div class="info-row"><b>Интересы:</b><span>{esc(p['interests']) or '—'}</span></div><div class="info-row"><b>О себе:</b><span>{esc(p['about']) or '—'}</span></div></div></div>
     {('<div class="card"><h2>'+str(len(photos))+' фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2><div class="grid">'+ph+'</div></div>') if ph else '<div class="card"><h2>0 фотографий <a href="/photos" style="float:right;font-weight:normal">добавить фотографии</a></h2></div>'}
+    <div class="card" style="padding:0;overflow:hidden"><div style="background:#e9edf1;padding:7px 10px;display:flex;justify-content:space-between;align-items:center"><b style="color:#45688e">Подарки</b><span class="small"><a href="/gifts/{uid}">Отправить подарок</a> | <a href="/gifts/list/{uid}">Все</a></span></div>
+    <div style="padding:8px 10px"><div class="small" style="margin-bottom:8px">{gift_total} подарков</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">{''.join(f'<a href="/gifts/list/{uid}" title="{"Анонимный подарок" if g["anon"] else "От "+esc(g["sender"])}" style="background:#fff;text-align:center;font-size:44px;height:72px;display:flex;align-items:center;justify-content:center;overflow:hidden">{gift_html(g["gift"],72)}</a>' for g in gift_rows) or '<span class="small">Пока подарков нет</span>'}</div></div></div>
     <div class="card"><h2>{len(posts)} записей</h2></div>
     <div class="card"><form method="post" action="/wall/{uid}"><textarea name="text" placeholder="Что у Вас нового?" required></textarea>
     <button class="btn">Опубликовать</button></form></div>
