@@ -40,7 +40,13 @@ def init():
     CREATE TABLE IF NOT EXISTS gift_catalog(id INTEGER PRIMARY KEY AUTOINCREMENT, gift TEXT, name TEXT);
     CREATE TABLE IF NOT EXISTS blacklist(owner INTEGER, blocked INTEGER, PRIMARY KEY(owner,blocked));
     CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, frm INTEGER, dst INTEGER, gift TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS photo_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, photo INTEGER, author INTEGER, text TEXT, created INTEGER);
+    CREATE TABLE IF NOT EXISTS photo_likes(photo INTEGER, user INTEGER, PRIMARY KEY(photo,user));
     """)
+    try:
+        d.execute("ALTER TABLE photos ADD COLUMN is_avatar INTEGER DEFAULT 0")
+    except Exception:
+        pass
     for col in ("birthday","work","langs","birthday_vis","interests","about"):
         try:
             d.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
@@ -461,7 +467,7 @@ def profile(uid):
         act = f'<form method="post" action="/friend/{uid}"><button class="btn">Добавить в друзья</button></form>'
     fr = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' + "".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет друзей</p>'
     subs = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' + "".join(f'<a href="/id{f["id"]}"><img src="{esc(file_url(f["avatar"]))}" style="width:100%;height:64px;object-fit:cover;display:block" onerror="this.style.display=\'none\'"><span class="small">{esc(f["name"])}</span></a>' if f["avatar"] else f'<a href="/id{f["id"]}"><div style="height:64px;background:#333;color:#fff;font-size:28px;line-height:64px">📷</div><span class="small">{esc(f["name"])}</span></a>' for f in friends) + '</div>' if friends else '<p class="small">Пока нет подписчиков</p>'
-    ph = "".join(f'<a href="/photos"><img style="width:100%;height:80px;object-fit:cover" src="{esc(file_url(x["file"]))}"></a>' for x in photos)
+    ph = "".join(f'<a href="/photo/{x["id"]}"><img style="width:100%;height:80px;object-fit:cover" src="{esc(file_url(x["file"]))}"></a>' for x in photos)
     if u["id"] == uid:
         acts = ''
     else:
@@ -488,7 +494,7 @@ def profile(uid):
     online_fr=[f for f in friends if f["last_seen"] and __import__("time").time()-f["last_seen"]<300]
     online_html='<div class="card"><h2>🟢 Друзья онлайн</h2><p class="small">'+str(len(online_fr))+' онлайн</p>'+(('<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">'+"".join(f'<a href="/id{f["id"]}" style="display:block">{ava(f)}<span style="display:block;margin-top:4px">{esc(f["name"])}</span><span style="color:#7ac74f;font-size:11px">● онлайн</span></a>' for f in online_fr)+'</div>') if online_fr else '<p class="small">Сейчас никого нет онлайн</p>')+'</div>' 
     body = f"""<div class="profile"><div>
-    <div class="card">{ava(p,"pava")}<div class="pact">{acts}</div>
+    <div class="card"><a href="/avatars/{uid}">{ava(p,"pava")}</a><div class="pact">{acts}</div>
     <p style="display:flex;justify-content:space-between"><span>Подарки</span><b>{len(gift_rows)} 🎁</b></p>{('<p><a href="/gifts/'+str(uid)+'" style="display:block;text-align:center;background:#5b7fa6;color:#fff;font-weight:bold;padding:10px;border-radius:2px">Подарок себе</a></p>') if u["id"]==uid else ""}
     <p><a href="/settings">Редактировать страницу</a><br><a href="/admin">Поднять рейтинг</a></p>
     <div style="background:#333;height:18px;border-radius:2px;overflow:hidden;position:relative"><div style="background:#f5c542;height:18px;width:{min(100,p['rating'] or 0)}%"></div><span style="position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff">{p['rating'] or 0}%</span></div>
@@ -693,13 +699,18 @@ def dialog(uid):
 def photos():
     u = me()
     if request.method == "POST":
-        name = save_file(request.files.get("photo"), {"jpg","jpeg","png","gif","webp"})
-        if name:
-            db().execute("INSERT INTO photos(user,file,created) VALUES(?,?,?)", (u["id"],name,int(time.time()))); db().commit()
+        is_av = 1 if request.form.get("as_avatar") else 0
+        for f in request.files.getlist("photo"):
+            name = save_file(f, {"jpg","jpeg","png","gif","webp"})
+            if name:
+                db().execute("INSERT INTO photos(user,file,created,is_avatar) VALUES(?,?,?,?)", (u["id"],name,int(time.time()),is_av))
+                if is_av:
+                    db().execute("UPDATE users SET avatar=? WHERE id=?", (name,u["id"]))
+        db().commit()
         return redirect("/photos")
     rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (u["id"],)).fetchall()
-    body = """<div class="card"><h1>Мои Фотографии</h1><form method="post" enctype="multipart/form-data"><input type="file" name="photo" accept="image/*" required><button class="btn">Загрузить фото</button></form></div><div class="grid">"""
-    body += "".join(f'<div class="card"><img src="{esc(file_url(r["file"]))}"><form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form><form method="post" action="/photos/{r["id"]}/delete"><button class="btn">Удалить фото</button></form></div>' for r in rows)
+    body = """<div class="card"><h1>Мои Фотографии</h1><form method="post" enctype="multipart/form-data"><input type="file" name="photo" accept="image/*" multiple required><label style="display:block;margin:8px 0"><input type="checkbox" name="as_avatar" value="1"> Поставить на аватарку (можно сколько хочешь фото, листаются)</label><button class="btn">Загрузить фото</button></form></div><div class="grid">"""
+    body += "".join(f'<div class="card"><a href="/photo/{r["id"]}"><img src="{esc(file_url(r["file"]))}"></a>{"<p class=small>Фото профиля</p>" if r["is_avatar"] else ""}<form method="post" action="/photos/{r["id"]}/avatar"><button class="btn light">Сделать аватаркой</button></form><form method="post" action="/photos/{r["id"]}/delete"><button class="btn">Удалить фото</button></form></div>' for r in rows)
     return page("Фотографии", body + "</div>")
 
 @app.route("/photos/<int:pid>/avatar", methods=["POST"])
@@ -707,7 +718,7 @@ def photos():
 def photo_avatar(pid):
     r = db().execute("SELECT * FROM photos WHERE id=? AND user=?", (pid,me()["id"])).fetchone()
     if r:
-        db().execute("UPDATE users SET avatar=? WHERE id=?", (r["file"],me()["id"])); db().commit()
+        db().execute("UPDATE photos SET is_avatar=1 WHERE id=?", (pid,)); db().execute("UPDATE users SET avatar=? WHERE id=?", (r["file"],me()["id"])); db().commit()
     return redirect(f"/id{me()['id']}")
 
 @app.route("/photos/<int:pid>/delete", methods=["POST"])
@@ -715,6 +726,86 @@ def photo_avatar(pid):
 def photo_delete(pid):
     db().execute("DELETE FROM photos WHERE id=? AND user=?", (pid,me()["id"])); db().commit()
     return redirect("/photos")
+
+
+@app.route("/avatars/<int:uid>")
+@login_required
+def avatars(uid):
+    r = db().execute("SELECT * FROM photos WHERE user=? AND is_avatar=1 ORDER BY id DESC", (uid,)).fetchone()
+    if r: return redirect(f"/photo/{r['id']}")
+    r = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (uid,)).fetchone()
+    if r: return redirect(f"/photo/{r['id']}")
+    return redirect(f"/id{uid}")
+
+@app.route("/photo/<int:pid>")
+@login_required
+def photo_view(pid):
+    u = me()
+    r = db().execute("SELECT photos.*, users.name owner_name, users.avatar owner_avatar FROM photos JOIN users ON users.id=photos.user WHERE photos.id=?", (pid,)).fetchone()
+    if not r: abort(404)
+    if r["is_avatar"]:
+        rows = db().execute("SELECT * FROM photos WHERE user=? AND is_avatar=1 ORDER BY id DESC", (r["user"],)).fetchall()
+    else:
+        rows = db().execute("SELECT * FROM photos WHERE user=? ORDER BY id DESC", (r["user"],)).fetchall()
+    ids = [x["id"] for x in rows]
+    idx = ids.index(pid) if pid in ids else 0
+    prev_id = ids[idx-1] if idx > 0 else ids[-1]
+    next_id = ids[idx+1] if idx+1 < len(ids) else ids[0]
+    likes = db().execute("SELECT COUNT(*) c FROM photo_likes WHERE photo=?", (pid,)).fetchone()["c"]
+    liked = db().execute("SELECT 1 FROM photo_likes WHERE photo=? AND user=?", (pid,u["id"])).fetchone()
+    comments = db().execute("SELECT photo_comments.*, users.name, users.avatar FROM photo_comments JOIN users ON users.id=photo_comments.author WHERE photo=? ORDER BY photo_comments.id", (pid,)).fetchall()
+    ch = "".join(f'<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid #e5e5e5"><a href="/id{c["author"]}"><img src="{esc(file_url(c["avatar"])) if c["avatar"] else "/static/swan.jpg"}" style="width:40px;height:40px;object-fit:cover;border-radius:50%"></a><div><a href="/id{c["author"]}"><b>{esc(c["name"])}</b></a><div>{esc(c["text"])}</div><div class="small">{when(c["created"])}</div></div></div>' for c in comments)
+    own = ''
+    if r["user"] == u["id"]:
+        own = f'<form method="post" action="/photos/{pid}/avatar" style="display:inline"><button class="btn light">Сделать аватаркой</button></form> <form method="post" action="/photos/{pid}/delete" style="display:inline"><button class="btn">Удалить фото</button></form>'
+    body = f"""<div style="background:rgba(0,0,0,.82);margin:-16px;padding:18px 10px 30px;min-height:100vh">
+    <div style="max-width:760px;margin:0 auto;background:#fff;color:#111;border-radius:4px;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;padding:12px 16px;color:#555"><span>Фотография {idx+1} из {len(ids)}</span><a href="/id{r['user']}">Закрыть ✕</a></div>
+    <div id="phwrap" style="position:relative;text-align:center;background:#fff">
+      <a href="/photo/{prev_id}" style="position:absolute;left:6px;top:45%;font-size:42px;color:#45688e;text-decoration:none;background:rgba(255,255,255,.75);border-radius:50%;width:52px;height:52px;line-height:48px">‹</a>
+      <img id="phimg" src="{esc(file_url(r['file']))}" style="max-width:100%;max-height:72vh;object-fit:contain">
+      <a href="/photo/{next_id}" style="position:absolute;right:6px;top:45%;font-size:42px;color:#45688e;text-decoration:none;background:rgba(255,255,255,.75);border-radius:50%;width:52px;height:52px;line-height:48px">›</a>
+    </div>
+    <div style="padding:14px 16px">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><b>{'Фото профиля' if r['is_avatar'] else 'Фотография'}</b><div class="small">Дата загрузки: {when(r['created'])}</div></div>
+        <div style="text-align:right"><a href="/id{r['user']}"><b>{esc(r['owner_name'])}</b></a><br><a href="{esc(file_url(r['file']))}" target="_blank">Открыть оригинал</a></div>
+      </div>
+      <div style="margin:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <form method="post" action="/photo/{pid}/like"><button class="btn {'light' if liked else ''}">{'❤' if liked else '♡'} {likes}</button></form>
+        {own}
+      </div>
+      <h3>Комментарии ({len(comments)})</h3>
+      {ch or '<p class="small">Будьте первым, кто оставит комментарий</p>'}
+      <form method="post" action="/photo/{pid}/comment" style="display:flex;gap:8px;margin-top:12px">
+        <input name="text" placeholder="Написать комментарий..." required style="flex:1;padding:10px">
+        <button class="btn">Отправить</button>
+      </form>
+    </div></div></div>
+    <script>
+    var x0=null;
+    document.getElementById('phwrap').addEventListener('touchstart',function(e){{x0=e.touches[0].clientX}});
+    document.getElementById('phwrap').addEventListener('touchend',function(e){{if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(dx>50)location='/photo/{prev_id}';if(dx<-50)location='/photo/{next_id}';x0=null}});
+    document.addEventListener('keydown',function(e){{if(e.key=='ArrowLeft')location='/photo/{prev_id}';if(e.key=='ArrowRight')location='/photo/{next_id}';if(e.key=='Escape')location='/id{r['user']}'}});
+    </script>"""
+    return page("Фотография", body)
+
+@app.route("/photo/<int:pid>/like", methods=["POST"])
+@login_required
+def photo_like(pid):
+    u = me()
+    old = db().execute("SELECT 1 FROM photo_likes WHERE photo=? AND user=?", (pid,u["id"])).fetchone()
+    if old: db().execute("DELETE FROM photo_likes WHERE photo=? AND user=?", (pid,u["id"]))
+    else: db().execute("INSERT INTO photo_likes(photo,user) VALUES(?,?)", (pid,u["id"]))
+    db().commit(); return redirect(f"/photo/{pid}")
+
+@app.route("/photo/<int:pid>/comment", methods=["POST"])
+@login_required
+def photo_comment(pid):
+    text = request.form.get("text","").strip()
+    if text:
+        db().execute("INSERT INTO photo_comments(photo,author,text,created) VALUES(?,?,?,?)", (pid,me()["id"],text,int(time.time()))); db().commit()
+    return redirect(f"/photo/{pid}")
 
 @app.route("/audios", methods=["GET","POST"])
 @login_required
@@ -809,7 +900,9 @@ def settings():
         f = request.files.get("avatar")
         if f and f.filename:
             name = save_file(f, {"jpg","jpeg","png","gif","webp"})
-            if name: avatar = name
+            if name:
+                avatar = name
+                db().execute("INSERT INTO photos(user,file,created,is_avatar) VALUES(?,?,?,1)", (u["id"],name,int(time.time())))
         db().execute("UPDATE users SET name=?,status=?,city=?,relation=?,birthday=?,work=?,langs=?,birthday_vis=?,interests=?,about=?,relation_partner=?,relation_confirmed=CASE WHEN relation_partner=? THEN relation_confirmed ELSE 0 END,avatar=? WHERE id=?",
             (request.form.get("name",u["name"]),request.form.get("status",""),request.form.get("city",""),
              request.form.get("relation",""),request.form.get("birthday",""),request.form.get("work",""),request.form.get("langs",""),request.form.get("birthday_vis","all"),request.form.get("interests",""),request.form.get("about",""),int(request.form.get("relation_partner") or 0),int(request.form.get("relation_partner") or 0),avatar,u["id"])); db().commit()
